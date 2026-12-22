@@ -9,6 +9,7 @@ import {
   Skull,
   Sparkles,
 } from 'lucide-react';
+import { getCardArtUrl } from '../data/cardArt';
 import { computeEffectiveStats } from '../engine/gameLogic';
 import { BattlefieldPermanent, EncounterId, Keyword } from '../types';
 
@@ -66,6 +67,7 @@ export function PermanentTile({
 
   const isCreature = permanent.kind === 'creature' || permanent.kind === 'token-creature';
   const stats = computeEffectiveStats(permanent, allPermanents);
+  const artUrl = getCardArtUrl(permanent.templateId, encounterId);
 
   const closePopoverAndRun = (fn: () => void) => {
     try {
@@ -99,7 +101,7 @@ export function PermanentTile({
         type="button"
         disabled={disabled}
         {...({ popovertarget: popoverId } as React.ButtonHTMLAttributes<HTMLButtonElement>)}
-        className={`w-full h-full text-left rounded-xl border p-3.5 transition-all duration-200 flex flex-col justify-between gap-2.5 cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 hover:brightness-110 active:scale-[0.99] ${frameBorder} ${
+        className={`group w-full h-full text-left rounded-xl border overflow-hidden transition-all duration-200 flex flex-col justify-between cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 hover:brightness-110 active:scale-[0.99] ${frameBorder} ${
           permanent.justEntered ? 'animate-card-flip' : ''
         } ${
           permanent.tapped
@@ -107,83 +109,100 @@ export function PermanentTile({
             : 'shadow-[0_6px_20px_-6px_rgba(0,0,0,0.65)]'
         } ${disabled ? 'opacity-60 pointer-events-none' : ''}`}
       >
-        {/* Top Row: Name & Status Pills */}
         <div>
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {permanent.kind === 'token-creature' && (
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                    Token
-                  </span>
-                )}
-                {!isCreature && (
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                    {permanent.kind}
-                  </span>
-                )}
-                <h3 className="font-bold text-sm sm:text-base text-slate-100 leading-tight">
-                  {permanent.name}
-                </h3>
-              </div>
-              <p className="text-[11px] text-slate-400 mt-0.5">{permanent.typeLine}</p>
+          {/* Card Illustration Banner */}
+          <div className="relative h-28 sm:h-32 w-full overflow-hidden border-b border-slate-800/90 bg-slate-950">
+            <img
+              src={artUrl}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className={`w-full h-full object-cover object-center transition-transform duration-300 group-hover:scale-105 ${
+                permanent.tapped ? 'saturate-50 brightness-75' : ''
+              }`}
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#111520] via-transparent to-black/35" />
+
+            {/* Corner Type / Status Badges overlaid cleanly on art */}
+            <div className="absolute top-2 left-2 flex items-center gap-1.5">
+              {permanent.kind === 'token-creature' && (
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-950/85 backdrop-blur-sm text-slate-200 border border-slate-700/90">
+                  Token
+                </span>
+              )}
+              {!isCreature && (
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-950/85 backdrop-blur-sm text-amber-200 border border-amber-500/45">
+                  {permanent.kind}
+                </span>
+              )}
             </div>
 
-            <div className="flex flex-col items-end gap-1 shrink-0">
+            <div className="absolute top-2 right-2 flex flex-col items-end gap-1">
               {permanent.tapped && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center gap-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-950/90 backdrop-blur-sm text-amber-200 border border-amber-400/50 flex items-center gap-1">
                   <RotateCw className="w-2.5 h-2.5" aria-hidden="true" />
                   Tapped
                 </span>
               )}
               {isCreature && permanent.summoningSick && !stats.keywords.includes('Haste') && (
-                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-800/90 text-slate-400 border border-slate-700">
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-950/85 backdrop-blur-sm text-slate-300 border border-slate-700/90">
                   Summon Sick
                 </span>
               )}
             </div>
           </div>
 
-          {/* Keyword & Counter Pills */}
-          {(stats.keywords.length > 0 || permanent.counters !== 0 || stats.lordPowerBonus > 0) && (
-            <div className="flex flex-wrap gap-1.5 mt-2.5">
-              {stats.keywords.map((kw) => (
-                <span
-                  key={kw}
-                  className={`text-[11px] px-2 py-0.5 rounded-md border ${getKeywordStyle(kw)}`}
-                >
-                  {kw}
-                </span>
-              ))}
-
-              {permanent.counters < 0 && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-rose-500/50 bg-rose-950/80 text-rose-200">
-                  -1/-1 ×{Math.abs(permanent.counters)}
-                </span>
-              )}
-
-              {permanent.counters > 0 && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-emerald-500/50 bg-emerald-950/80 text-emerald-200">
-                  +1/+1 ×{permanent.counters}
-                </span>
-              )}
-
-              {stats.lordPowerBonus > 0 && (
-                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-amber-500/40 bg-amber-950/60 text-amber-200">
-                  +{stats.lordPowerBonus}/+{stats.lordPowerBonus} Aura
-                </span>
-              )}
+          {/* Card Body */}
+          <div className="p-3.5 pb-2">
+            <div>
+              <h3 className="font-bold text-sm sm:text-base text-slate-100 leading-tight">
+                {permanent.name}
+              </h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">{permanent.typeLine}</p>
             </div>
-          )}
 
-          {/* Rules Text */}
-          <p className="text-xs text-slate-300/90 mt-2.5 leading-snug line-clamp-3">
-            {permanent.rulesText}
-          </p>
+            {/* Keyword & Counter Pills */}
+            {(stats.keywords.length > 0 || permanent.counters !== 0 || stats.lordPowerBonus > 0) && (
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {stats.keywords.map((kw) => (
+                  <span
+                    key={kw}
+                    className={`text-[11px] px-2 py-0.5 rounded-md border ${getKeywordStyle(kw)}`}
+                  >
+                    {kw}
+                  </span>
+                ))}
+
+                {permanent.counters < 0 && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-rose-500/50 bg-rose-950/80 text-rose-200">
+                    -1/-1 ×{Math.abs(permanent.counters)}
+                  </span>
+                )}
+
+                {permanent.counters > 0 && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-emerald-500/50 bg-emerald-950/80 text-emerald-200">
+                    +1/+1 ×{permanent.counters}
+                  </span>
+                )}
+
+                {stats.lordPowerBonus > 0 && (
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md border border-amber-500/40 bg-amber-950/60 text-amber-200">
+                    +{stats.lordPowerBonus}/+{stats.lordPowerBonus} Aura
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Rules Text */}
+            <p className="text-xs text-slate-300/90 mt-2 leading-snug line-clamp-2">
+              {permanent.rulesText}
+            </p>
+          </div>
         </div>
 
         {/* Footer: Quick Action Hint & Large P/T Badge */}
-        <div className="flex items-end justify-between gap-2 pt-2 border-t border-slate-800/80">
+        <div className="flex items-end justify-between gap-2 mx-3.5 mb-3 pt-2 border-t border-slate-800/80">
           <span className="text-[11px] text-slate-500 font-medium">Tap for actions ▾</span>
 
           {isCreature ? (

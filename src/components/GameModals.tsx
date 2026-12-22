@@ -72,58 +72,86 @@ export function SpellPromptModal({
       }}
     >
       {prompt && (
-        <div className="p-6 space-y-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/40 text-violet-200 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
-              {prompt.category}
-            </span>
-            {queueLength > 1 && (
-              <span className="text-xs font-semibold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-0.5 rounded-md">
-                {queueLength} Prompts Remaining
-              </span>
-            )}
-          </div>
-
-          <div>
-            <h1 id="spell-modal-title" className="text-2xl font-extrabold text-amber-100">
-              {prompt.cardName}
-            </h1>
-            <div className="mt-3 p-4 rounded-xl bg-slate-950/85 border border-slate-800 text-base text-slate-100 leading-relaxed font-medium">
-              {prompt.rulesText}
-            </div>
-          </div>
-
-          {prompt.bossEffectSummary && (
-            <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/35 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2">
-              <Flame className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-              <span>
-                <strong>Automated Boss Effect:</strong> {prompt.bossEffectSummary}
-              </span>
+        <div className="overflow-hidden">
+          {prompt.artUrl && (
+            <div className="relative h-44 w-full overflow-hidden border-b border-slate-800 bg-slate-950">
+              <img
+                src={prompt.artUrl}
+                alt=""
+                aria-hidden="true"
+                decoding="async"
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#161b29] via-[#161b29]/30 to-black/30" />
+              <div className="absolute top-3 left-4 right-4 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-950/85 backdrop-blur-sm border border-violet-400/50 text-violet-200 text-xs font-bold uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
+                  {prompt.category}
+                </span>
+                {queueLength > 1 && (
+                  <span className="text-xs font-semibold text-amber-200 bg-amber-950/85 backdrop-blur-sm border border-amber-500/40 px-2.5 py-0.5 rounded-md">
+                    {queueLength} Prompts Remaining
+                  </span>
+                )}
+              </div>
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
-            {canUseTemporalWard && (
-              <button
-                type="button"
-                onClick={onCounterWithWard}
-                className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-400/50 text-sky-100 font-bold text-sm transition-colors cursor-pointer"
-              >
-                <Hourglass className="w-4 h-4 text-sky-300" aria-hidden="true" />
-                Counter (Temporal Ward)
-              </button>
+          <div className="p-6 space-y-5">
+            {!prompt.artUrl && (
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/40 text-violet-200 text-xs font-bold uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5 text-violet-300" aria-hidden="true" />
+                  {prompt.category}
+                </span>
+                {queueLength > 1 && (
+                  <span className="text-xs font-semibold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-0.5 rounded-md">
+                    {queueLength} Prompts Remaining
+                  </span>
+                )}
+              </div>
             )}
 
-            <button
-              type="button"
-              autoFocus
-              onClick={onResolve}
-              className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-base shadow-[0_0_24px_rgba(245,158,11,0.35)] transition-all cursor-pointer"
-            >
-              <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
-              OK, Resolved
-            </button>
+            <div>
+              <h1 id="spell-modal-title" className="text-2xl font-extrabold text-amber-100">
+                {prompt.cardName}
+              </h1>
+              <div className="mt-3 p-4 rounded-xl bg-slate-950/85 border border-slate-800 text-base text-slate-100 leading-relaxed font-medium">
+                {prompt.rulesText}
+              </div>
+            </div>
+
+            {prompt.bossEffectSummary && (
+              <div className="px-3.5 py-2.5 rounded-lg bg-amber-950/35 border border-amber-500/30 text-xs text-amber-200 flex items-center gap-2">
+                <Flame className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+                <span>
+                  <strong>Automated Boss Effect:</strong> {prompt.bossEffectSummary}
+                </span>
+              </div>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
+              {canUseTemporalWard && (
+                <button
+                  type="button"
+                  onClick={onCounterWithWard}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-400/50 text-sky-100 font-bold text-sm transition-colors cursor-pointer"
+                >
+                  <Hourglass className="w-4 h-4 text-sky-300" aria-hidden="true" />
+                  Counter (Temporal Ward)
+                </button>
+              )}
+
+              <button
+                type="button"
+                autoFocus
+                onClick={onResolve}
+                className="inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-base shadow-[0_0_24px_rgba(245,158,11,0.35)] transition-all cursor-pointer"
+              >
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+                OK, Resolved
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -261,6 +289,15 @@ export function CombatPromptModal({
                   >
                     {/* Attacker Info */}
                     <div className="flex items-center gap-3">
+                      {atk.artUrl && (
+                        <img
+                          src={atk.artUrl}
+                          alt=""
+                          aria-hidden="true"
+                          decoding="async"
+                          className="w-16 h-12 rounded-lg object-cover border border-slate-700/80 shrink-0 hidden sm:block"
+                        />
+                      )}
                       <div
                         className={`px-3 py-1.5 rounded-lg border font-extrabold text-lg tabular-nums shrink-0 ${
                           atk.blocked

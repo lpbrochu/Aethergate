@@ -28,6 +28,7 @@ import {
 import { PermanentTile } from './components/PermanentTile';
 import { SetupScreen } from './components/SetupScreen';
 import { pickRandomBlessingChoices } from './data/blessings';
+import { getCardArtUrl } from './data/cardArt';
 import { getEncounterById } from './data/encounters';
 import {
   buildEncounterDeck,
@@ -591,6 +592,7 @@ export default function App(): React.ReactElement {
           instanceId: p.instanceId,
           name: p.name,
           typeLine: p.typeLine,
+          artUrl: getCardArtUrl(p.templateId, activeEncounterId),
           effectivePower: stats.power,
           effectiveToughness: stats.toughness,
           keywords: stats.keywords,
@@ -697,6 +699,7 @@ export default function App(): React.ReactElement {
           cardName: perm.name,
           category: 'Upkeep Trigger',
           rulesText: up.playerPrompt,
+          artUrl: getCardArtUrl(perm.templateId, activeEncounterId),
         });
       }
       appendLog('boss', up.logText);
@@ -743,6 +746,7 @@ export default function App(): React.ReactElement {
               category: topCard.spellCategory ?? 'Horde Spell',
               rulesText: topCard.rulesText,
               bossEffectSummary: effectSummary || undefined,
+              artUrl: getCardArtUrl(topCard.id, activeEncounterId),
             });
             appendLog('spell', `Horde cast non-token spell: ${topCard.name}!`);
           } else {
@@ -759,6 +763,7 @@ export default function App(): React.ReactElement {
                 category: 'Necropolis Trigger',
                 rulesText: topCard.etbPrompt,
                 bossEffectSummary: effectSummary || undefined,
+                artUrl: getCardArtUrl(topCard.id, activeEncounterId),
               });
             }
             appendLog('boss', `Horde deployed champion/relic: ${topCard.name}!`);
@@ -832,6 +837,7 @@ export default function App(): React.ReactElement {
             category: card.spellCategory ?? 'Boss Spell',
             rulesText: card.rulesText,
             bossEffectSummary: effectSummary || undefined,
+            artUrl: getCardArtUrl(card.id, activeEncounterId),
           });
           appendLog('spell', `${activeEncounter.name} cast ${card.name}!`);
         } else {
@@ -848,6 +854,7 @@ export default function App(): React.ReactElement {
               category: 'Battlefield Trigger',
               rulesText: card.etbPrompt,
               bossEffectSummary: effectSummary || undefined,
+              artUrl: getCardArtUrl(card.id, activeEncounterId),
             });
           }
           appendLog('boss', `${activeEncounter.name} deployed ${card.name} (Tier ${card.tier}).`);

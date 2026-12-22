@@ -11,6 +11,7 @@ import {
   Sparkles,
   Swords,
 } from 'lucide-react';
+import { getEncounterBannerUrl } from '../data/cardArt';
 import { ENCOUNTERS } from '../data/encounters';
 import {
   buildEncounterDeck,
@@ -119,45 +120,56 @@ export function SetupScreen({
                   type="button"
                   onClick={() => onSelectEncounter(enc.id)}
                   aria-pressed={selected}
-                  className={`text-left rounded-xl border p-5 transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${getAccentClasses(
+                  className={`group text-left rounded-xl border overflow-hidden transition-all duration-200 flex flex-col justify-between cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${getAccentClasses(
                     enc.id,
                     selected
                   )}`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-3 mb-3">
-                      <div className="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80">
+                    {/* Atmospheric Encounter Banner Art */}
+                    <div className="relative h-36 w-full overflow-hidden border-b border-slate-800/80 bg-slate-950">
+                      <img
+                        src={getEncounterBannerUrl(enc.id)}
+                        alt=""
+                        aria-hidden="true"
+                        decoding="async"
+                        className="w-full h-full object-cover object-center transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#111620] via-[#111620]/35 to-transparent" />
+                      <div className="absolute top-3 left-3 p-2 rounded-lg bg-slate-950/80 backdrop-blur-sm border border-slate-700/80">
                         {getEncounterIcon(enc.id)}
                       </div>
                       <span
-                        className={`text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border ${
+                        className={`absolute top-3 right-3 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border backdrop-blur-sm ${
                           enc.id === 'zombie-horde'
-                            ? 'text-emerald-300 border-emerald-500/30 bg-emerald-950/60'
+                            ? 'text-emerald-200 border-emerald-500/40 bg-emerald-950/80'
                             : enc.id === 'architect-scheme'
-                            ? 'text-amber-300 border-amber-500/30 bg-amber-950/60'
-                            : 'text-violet-300 border-violet-500/30 bg-violet-950/60'
+                            ? 'text-amber-200 border-amber-500/40 bg-amber-950/80'
+                            : 'text-violet-200 border-violet-500/40 bg-violet-950/80'
                         }`}
                       >
                         {enc.archetype}
                       </span>
                     </div>
 
-                    <h3 className="text-xl font-bold text-slate-100 leading-snug">{enc.name}</h3>
-                    <p className="text-xs text-slate-400 mt-2 leading-relaxed">{enc.description}</p>
+                    <div className="p-5 pb-0">
+                      <h3 className="text-xl font-bold text-slate-100 leading-snug">{enc.name}</h3>
+                      <p className="text-xs text-slate-400 mt-2 leading-relaxed">{enc.description}</p>
 
-                    <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
-                      {enc.mechanicsSummary.map((item) => (
-                        <li key={item} className="flex items-start gap-2">
-                          <span className="text-amber-400 mt-0.5" aria-hidden="true">
-                            ✦
-                          </span>
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
+                      <ul className="mt-4 space-y-1.5 text-xs text-slate-300">
+                        {enc.mechanicsSummary.map((item) => (
+                          <li key={item} className="flex items-start gap-2">
+                            <span className="text-amber-400 mt-0.5" aria-hidden="true">
+                              ✦
+                            </span>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
 
-                  <div className="mt-5 pt-3 border-t border-slate-800/90 flex items-center justify-between text-xs">
+                  <div className="mt-5 mx-5 mb-4 pt-3 border-t border-slate-800/90 flex items-center justify-between text-xs">
                     <div className="flex items-center gap-3">
                       <span className="text-slate-300 font-semibold">
                         <strong className="text-amber-300 text-sm">{previewHp}</strong> Starting HP

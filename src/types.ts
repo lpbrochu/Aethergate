@@ -138,12 +138,14 @@ export interface PendingSpellPrompt {
   category: string;
   rulesText: string;
   bossEffectSummary?: string;
+  artUrl?: string;
 }
 
 export interface CombatAttackerState {
   instanceId: string;
   name: string;
   typeLine: string;
+  artUrl?: string;
   effectivePower: number;
   effectiveToughness: number;
   keywords: Keyword[];
