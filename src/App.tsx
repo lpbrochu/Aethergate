@@ -38,6 +38,7 @@ import {
   drawScaledCard,
   getBossCastCount,
   getGauntletOrder,
+  getHordeWaveLimits,
   getUnlockedTier,
   nextId,
   shuffleDeck,
@@ -715,13 +716,24 @@ export default function App(): React.ReactElement {
     if (runSessionRef.current !== sessionToken) return;
 
     if (activeEncounter.isHorde) {
-      // Horde Rules: Flip tokens continuously until hitting a non-token spell/permanent (cap wave at reasonable max so turn stays snappy)
+      // Horde Rules: Flip unlocked-tier tokens up to the turn's wave limit until naturally hitting a non-token card
+      const currentMaxTier = getUnlockedTier(activeEncounter, turn, powerLevel, workingRift);
+      const { maxTokens, allowNonTokenCapstone } = getHordeWaveLimits(turn, powerLevel);
       let flippedTokens = 0;
-      const maxWaveSafety = 8;
 
-      while (workingLib.length > 0 && flippedTokens < maxWaveSafety) {
-        const topCard = workingLib[0];
-        workingLib = workingLib.slice(1);
+      while (workingLib.length > 0 && flippedTokens < maxTokens) {
+        const nextIdx = workingLib.findIndex((c) => {
+          if (c.tier > currentMaxTier) return false;
+          if (!allowNonTokenCapstone && c.kind !== 'token-creature') return false;
+          return true;
+        });
+
+        const chosenIdx = nextIdx >= 0 ? nextIdx : 0;
+        const topCard = workingLib[chosenIdx];
+        workingLib = [
+          ...workingLib.slice(0, chosenIdx),
+          ...workingLib.slice(chosenIdx + 1),
+        ];
 
         if (topCard.kind === 'token-creature') {
           flippedTokens += 1;
@@ -733,7 +745,7 @@ export default function App(): React.ReactElement {
           await delay(270);
           if (runSessionRef.current !== sessionToken) return;
         } else {
-          // Hit a non-token card! Resolve it and stop flipping
+          // Naturally hit a non-token card! Resolve it and stop flipping
           if (topCard.kind === 'spell') {
             workingGrave.unshift(topCard);
             const effectSummary = topCard.bossEffect
@@ -780,8 +792,8 @@ export default function App(): React.ReactElement {
         }
       }
 
-      // Power Level 8-10 Horde Surge bonus walker on odd turns
-      if (powerLevel >= 8 && turn % 2 === 1) {
+      // Power Level 8-10 Horde Surge bonus walker on Turn 3+ odd turns
+      if (powerLevel >= 8 && turn >= 3 && turn % 2 === 1) {
         workingPerms.push({
           instanceId: nextId('perm'),
           templateId: 'zh-shambling-walker',

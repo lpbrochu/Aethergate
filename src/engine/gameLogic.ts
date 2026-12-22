@@ -81,7 +81,12 @@ export function getGauntletOrder(startingId: EncounterId): EncounterId[] {
 
 /**
  * Determines the maximum card Tier (1, 2, or 3) the Boss can currently deploy,
- * based on Turn Count, Power Level (1-10), and Eldrazi Rift Acceleration.
+ * paced to match a real tabletop MTG deck's mana curve (1 land/turn).
+ *
+ * At Power Level 4 (Standard Tabletop):
+ * - Turns 1-3: Tier 1 only (1-2 mana threats)
+ * - Turns 4-6: Tier 2 unlocks (3-5 mana threats)
+ * - Turns 7+:  Tier 3 unlocks (6+ mana finishers)
  */
 export function getUnlockedTier(
   encounter: EncounterDefinition,
@@ -89,20 +94,61 @@ export function getUnlockedTier(
   powerLevel: number,
   riftBonus: number
 ): 1 | 2 | 3 {
-  // Effective progression points
-  const paceOffset = Math.floor((powerLevel - 4) / 2); // PL 1 -> -2, PL 4-5 -> 0, PL 8 -> +2, PL 10 -> +3
-  const progress = turn + paceOffset + (encounter.id === 'eldrazi-incursion' ? riftBonus : 0);
+  let tier2Turn = 4;
+  let tier3Turn = 7;
 
-  if (encounter.id === 'eldrazi-incursion') {
-    // Deliberate slow ramp start, then dramatic Titan spike
-    if (progress >= 6) return 3;
-    if (progress >= 3) return 2;
-    return 1;
+  if (powerLevel <= 2) {
+    tier2Turn = 5;
+    tier3Turn = 9;
+  } else if (powerLevel <= 4) {
+    tier2Turn = 4;
+    tier3Turn = 7;
+  } else if (powerLevel <= 6) {
+    tier2Turn = 3;
+    tier3Turn = 6;
+  } else if (powerLevel <= 8) {
+    tier2Turn = 3;
+    tier3Turn = 5;
+  } else {
+    tier2Turn = 2;
+    tier3Turn = 4;
   }
 
-  if (progress >= 5) return 3;
-  if (progress >= 2) return 2;
+  // Eldrazi Incursion starts 1 turn slower, accelerated by Hedrons & Conduits on board
+  const effectiveTurn =
+    encounter.id === 'eldrazi-incursion' ? turn - 1 + riftBonus : turn;
+
+  if (effectiveTurn >= tier3Turn) return 3;
+  if (effectiveTurn >= tier2Turn) return 2;
   return 1;
+}
+
+/**
+ * Limits early-turn Zombie Horde token flips so Turns 1-3 don't overwhelm
+ * a normal tabletop deck before it has lands in play.
+ */
+export function getHordeWaveLimits(
+  turn: number,
+  powerLevel: number
+): { maxTokens: number; allowNonTokenCapstone: boolean } {
+  // High power levels (8-10) unleash full waves earlier
+  const effectiveTurn = powerLevel >= 8 ? turn + 1 : powerLevel <= 2 ? Math.max(1, turn - 1) : turn;
+
+  if (effectiveTurn <= 1) {
+    // Turn 1: gentle single walker so player can establish lands
+    return { maxTokens: 1, allowNonTokenCapstone: false };
+  }
+  if (effectiveTurn === 2) {
+    // Turn 2: 1 token + 1 Tier 1 card (or 2 tokens)
+    return { maxTokens: 1, allowNonTokenCapstone: true };
+  }
+  if (effectiveTurn === 3) {
+    // Turn 3: up to 2 tokens + 1 unlocked-tier card
+    return { maxTokens: 2, allowNonTokenCapstone: true };
+  }
+  // Turn 4+: classic Horde flip-until-non-token (scaled cap)
+  const cap = powerLevel >= 7 ? 6 : powerLevel >= 4 ? 4 : 3;
+  return { maxTokens: cap, allowNonTokenCapstone: true };
 }
 
 /**
@@ -114,10 +160,10 @@ export function getBossCastCount(
   powerLevel: number
 ): number {
   if (encounter.isHorde) return 1; // Horde uses flip-until-nontoken loop instead
-  if (powerLevel >= 9 && turn >= 2) return 2;
-  if (powerLevel >= 7 && turn >= 3) return 2;
-  if (powerLevel >= 5 && turn >= 5) return 2;
-  if (turn >= 7) return 2;
+  if (powerLevel >= 9 && turn >= 3) return 2;
+  if (powerLevel >= 7 && turn >= 5) return 2;
+  if (powerLevel >= 5 && turn >= 7) return 2;
+  if (turn >= 9) return 2;
   return 1;
 }
 
