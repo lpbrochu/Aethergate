@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-serif: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #090b10;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(217, 159, 56, 0.08) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(30, 41, 59, 0.35) 0%, transparent 60%);
+    min-height: 100svh;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+  }
+}
+
+/* Native Modal Dialog rules (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(4, 6, 11, 0.78);
+  backdrop-filter: blur(5px);
+}
+
+/* Popover API & CSS Anchor Positioning rules (Modern Web Guidance) */
+@supports not selector(:popover-open) {
+  [popover]:not(.\:popover-open) {
+    display: none;
+  }
+}
+
+.permanent-action-popover:is(:popover-open, .\:popover-open) {
+  display: flex;
+}
+
+@supports (position-area: block-end) {
+  [popover].permanent-action-popover {
+    inset: auto;
+    margin: 0.35rem 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+
+@supports not (position-area: block-end) {
+  [popover].permanent-action-popover {
+    position: fixed;
+    inset: auto 1rem 1rem 1rem;
+    max-width: 24rem;
+    margin: 0 auto;
+  }
+}
+
+/* Native Scroll-Snap Event Log Drawer (Right-edge slide-in) */
+.LogDrawer {
+  --drawer-width: min(25rem, 84dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.LogDrawer::backdrop {
+  background: #020409;
+  backdrop-filter: none;
+  opacity: calc(var(--drawer-backdrop) * 0.65);
+}
+
+.LogDrawer-scroller {
+  position: relative;
+  display: grid;
+  /* Spacer on the left (100% viewport), Sheet on the right */
+  grid-template-columns: 100% var(--drawer-width);
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.LogDrawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .LogDrawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.LogDrawer-scroller::before {
+  content: '';
+  scroll-snap-align: start;
+}
+
+.LogDrawer-sheet {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100svh;
+  scroll-snap-align: end;
+  overflow-y: auto;
+}
+
+@supports (animation-timeline: scroll()) {
+  .LogDrawer {
+    timeline-scope: --log-drawer-fade;
+    animation: fade-log-drawer-backdrop linear both;
+    animation-timeline: --log-drawer-fade;
+  }
+
+  .LogDrawer-scroller {
+    scroll-timeline: --log-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes fade-log-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 0;
+    }
+    100% {
+      --drawer-backdrop: 1;
+    }
+  }
+}
+
+/* Subtle Card Flip, Attack & Damage Animations */
+@keyframes card-flip-in {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) rotateY(-65deg) translateY(10px) scale(0.95);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(700px) rotateY(6deg) translateY(-2px) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) rotateY(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes hit-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) scale(1.04);
+  }
+  45% {
+    transform: translateX(5px) scale(1.04);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes heal-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes attack-lunge {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(6px) scale(1.02);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-card-flip {
+    animation: card-flip-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .animate-hit-shake {
+    animation: hit-shake 0.36s ease-out;
+  }
+
+  .animate-heal-pulse {
+    animation: heal-pulse 0.38s ease-out;
+  }
+
+  .animate-attack-lunge {
+    animation: attack-lunge 0.4s ease-out;
+  }
+}
