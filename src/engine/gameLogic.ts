@@ -76,7 +76,7 @@ export function shuffleDeck<T>(items: T[]): T[] {
 export function getGauntletOrder(startingId: EncounterId): EncounterId[] {
   const allIds: EncounterId[] = ENCOUNTERS.map((e) => e.id);
   const rest = allIds.filter((id) => id !== startingId);
-  return [startingId, ...rest];
+  return [startingId, ...rest.slice(0, 2)];
 }
 
 /**
@@ -160,6 +160,14 @@ export function getBossCastCount(
   powerLevel: number
 ): number {
   if (encounter.isHorde) return 1; // Horde uses flip-until-nontoken loop instead
+  if (encounter.id === 'stormweaver-gambit') {
+    // 1v1 Spellslinger plays 1 card early, then starts double-spelling midgame to trigger Prowess
+    if (powerLevel >= 9 && turn >= 3) return 2;
+    if (powerLevel >= 7 && turn >= 4) return 2;
+    if (powerLevel >= 4 && turn >= 5) return 2;
+    if (turn >= 7) return 2;
+    return 1;
+  }
   if (powerLevel >= 9 && turn >= 3) return 2;
   if (powerLevel >= 7 && turn >= 5) return 2;
   if (powerLevel >= 5 && turn >= 7) return 2;
@@ -205,19 +213,21 @@ export function createPermanentFromCard(card: EncounterCardTemplate): Battlefiel
     tapped: false,
     summoningSick: isCreature && !hasHaste,
     counters: 0,
+    tempBonus: 0,
     justEntered: true,
     lordBonus: card.lordBonus,
     upkeepEffect: card.upkeepEffect,
+    onSpellCast: card.onSpellCast,
   };
 }
 
 export function computeEffectiveStats(
   permanent: BattlefieldPermanent,
   allPermanents: BattlefieldPermanent[]
-): { power: number; toughness: number; keywords: Keyword[]; lordPowerBonus: number } {
+): { power: number; toughness: number; keywords: Keyword[]; lordPowerBonus: number; tempBonus: number } {
   const isCreature = permanent.kind === 'creature' || permanent.kind === 'token-creature';
   if (!isCreature) {
-    return { power: 0, toughness: 0, keywords: permanent.keywords, lordPowerBonus: 0 };
+    return { power: 0, toughness: 0, keywords: permanent.keywords, lordPowerBonus: 0, tempBonus: 0 };
   }
 
   let lordPower = 0;
@@ -234,14 +244,16 @@ export function computeEffectiveStats(
     }
   }
 
-  const power = Math.max(0, permanent.basePower + permanent.counters + lordPower);
-  const toughness = permanent.baseToughness + permanent.counters + lordToughness;
+  const temp = permanent.tempBonus ?? 0;
+  const power = Math.max(0, permanent.basePower + permanent.counters + lordPower + temp);
+  const toughness = permanent.baseToughness + permanent.counters + lordToughness + temp;
 
   return {
     power,
     toughness,
     keywords: Array.from(keywordSet),
     lordPowerBonus: lordPower,
+    tempBonus: temp,
   };
 }
 

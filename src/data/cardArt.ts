@@ -67,12 +67,34 @@ const CARD_ART_MAP: Record<string, string> = {
   'ei-titans-presence': './art/eldrazi-titan.jpg',
   'ei-gruesome-slaughter': './art/eldrazi-annihilator.jpg',
   'ei-all-is-dust': './art/eldrazi-annihilator.jpg',
+
+  // The Stormweaver's Gambit (1v1 Spellslinger)
+  'sw-emberblade-adept': './art/stormweaver-mage.jpg',
+  'sw-cinder-pyromancer': './art/stormweaver-mage.jpg',
+  'spawned-ember-elemental': './art/stormweaver-lightning.jpg',
+  'sw-lightning-bolt': './art/stormweaver-lightning.jpg',
+  'sw-shockwave-volley': './art/stormweaver-lightning.jpg',
+  'sw-searing-blaze': './art/stormweaver-lightning.jpg',
+  'sw-electrolyze': './art/stormweaver-lightning.jpg',
+  'sw-crackle-power': './art/stormweaver-lightning.jpg',
+  'sw-fiery-inscription': './art/stormweaver-lightning.jpg',
+  'sw-vapor-snag': './art/stormweaver-frost.jpg',
+  'sw-frostbite-snap': './art/stormweaver-frost.jpg',
+  'sw-opt-impulse': './art/stormweaver-frost.jpg',
+  'sw-spell-snare-ward': './art/stormweaver-frost.jpg',
+  'sw-aetherize-squall': './art/stormweaver-frost.jpg',
+  'sw-mind-disruption': './art/stormweaver-frost.jpg',
+  'sw-cyclonic-surge': './art/stormweaver-frost.jpg',
+  'sw-spellheart-chimera': './art/stormweaver-dragon.jpg',
+  'sw-crackling-drake': './art/stormweaver-dragon.jpg',
+  'sw-stormcoil-dragon': './art/stormweaver-dragon.jpg',
 };
 
 const ENCOUNTER_BANNER_MAP: Record<EncounterId, string> = {
   'zombie-horde': './art/horde-lord.jpg',
   'architect-scheme': './art/architect-titan.jpg',
   'eldrazi-incursion': './art/eldrazi-titan.jpg',
+  'stormweaver-gambit': './art/stormweaver-mage.jpg',
 };
 
 export function getCardArtUrl(templateId: string, fallbackEncounter?: EncounterId): string {

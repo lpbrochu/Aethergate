@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  BookOpen,
   Cog,
   Compass,
   Crown,
@@ -10,6 +11,7 @@ import {
   Skull,
   Sparkles,
   Swords,
+  Zap,
 } from 'lucide-react';
 import { getEncounterBannerUrl } from '../data/cardArt';
 import { ENCOUNTERS } from '../data/encounters';
@@ -31,6 +33,7 @@ interface SetupScreenProps {
   startingPlayerLife: 20 | 40;
   onChangeStartingLife: (life: 20 | 40) => void;
   onStartGame: () => void;
+  onOpenHowToPlay: () => void;
 }
 
 export function SetupScreen({
@@ -43,6 +46,7 @@ export function SetupScreen({
   startingPlayerLife,
   onChangeStartingLife,
   onStartGame,
+  onOpenHowToPlay,
 }: SetupScreenProps): React.ReactElement {
   const powerMeta = getPowerLevelLabel(powerLevel);
   const gauntletIds = getGauntletOrder(selectedEncounterId);
@@ -50,6 +54,7 @@ export function SetupScreen({
   const getEncounterIcon = (id: EncounterId) => {
     if (id === 'zombie-horde') return <Skull className="w-6 h-6 text-emerald-400" aria-hidden="true" />;
     if (id === 'architect-scheme') return <Cog className="w-6 h-6 text-amber-400" aria-hidden="true" />;
+    if (id === 'stormweaver-gambit') return <Zap className="w-6 h-6 text-sky-400" aria-hidden="true" />;
     return <Compass className="w-6 h-6 text-violet-400" aria-hidden="true" />;
   };
 
@@ -63,6 +68,11 @@ export function SetupScreen({
       return selected
         ? 'border-amber-400/80 bg-gradient-to-b from-amber-950/50 via-[#151822] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(245,158,11,0.35)] ring-1 ring-amber-400/50'
         : 'border-slate-800 bg-[#111620]/90 hover:border-amber-500/40';
+    }
+    if (id === 'stormweaver-gambit') {
+      return selected
+        ? 'border-sky-400/80 bg-gradient-to-b from-sky-950/55 via-[#121926] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(56,189,248,0.38)] ring-1 ring-sky-400/50'
+        : 'border-slate-800 bg-[#111620]/90 hover:border-sky-500/40';
     }
     return selected
       ? 'border-violet-400/80 bg-gradient-to-b from-violet-950/55 via-[#151624] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(167,139,250,0.38)] ring-1 ring-violet-400/50'
@@ -86,11 +96,22 @@ export function SetupScreen({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-3.5 py-2 rounded-lg">
-          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
-          <span>
-            <strong className="text-slate-200">Trust the Pilot:</strong> Manage your own mana, triggers, and blockers at your desk.
-          </span>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenHowToPlay}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4 text-amber-300" aria-hidden="true" />
+            How to Play
+          </button>
+
+          <div className="flex items-center gap-2 text-xs text-slate-400 bg-slate-900/80 border border-slate-800 px-3.5 py-2.5 rounded-xl">
+            <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
+            <span>
+              <strong className="text-slate-200">Trust the Pilot:</strong> Manage your own physical deck & triggers.
+            </span>
+          </div>
         </div>
       </header>
 
@@ -105,10 +126,10 @@ export function SetupScreen({
               </span>
               {gameMode === 'gauntlet' ? 'Select Opening Gauntlet Encounter' : 'Select Your Encounter'}
             </h2>
-            <span className="text-xs text-slate-400">3 Pre-Built Boss Decks • 18 Distinct Cards Each</span>
+            <span className="text-xs text-slate-400">4 Pre-Built Boss Decks • 18 Distinct Cards Each</span>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {ENCOUNTERS.map((enc) => {
               const selected = enc.id === selectedEncounterId;
               const previewHp = calculateStartingBossHp(enc, powerLevel, 0);
@@ -145,6 +166,8 @@ export function SetupScreen({
                             ? 'text-emerald-200 border-emerald-500/40 bg-emerald-950/80'
                             : enc.id === 'architect-scheme'
                             ? 'text-amber-200 border-amber-500/40 bg-amber-950/80'
+                            : enc.id === 'stormweaver-gambit'
+                            ? 'text-sky-200 border-sky-500/40 bg-sky-950/80'
                             : 'text-violet-200 border-violet-500/40 bg-violet-950/80'
                         }`}
                       >

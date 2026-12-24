@@ -1,4 +1,8 @@
-export type EncounterId = 'zombie-horde' | 'architect-scheme' | 'eldrazi-incursion';
+export type EncounterId =
+  | 'zombie-horde'
+  | 'architect-scheme'
+  | 'eldrazi-incursion'
+  | 'stormweaver-gambit';
 
 export type GameMode = 'single' | 'gauntlet';
 
@@ -11,6 +15,7 @@ export type Keyword =
   | 'Vigilance'
   | 'Lifelink'
   | 'Indestructible'
+  | 'Prowess'
   | 'Annihilator 1'
   | 'Annihilator 2'
   | 'Annihilator 3';
@@ -30,6 +35,22 @@ export interface BossSelfEffect {
   };
   buffAllCreaturesCounters?: number; // +1/+1 counters
   untapAll?: boolean;
+  /** Cantrip effect: immediately casts 1 additional card during the Boss turn */
+  chainCast?: boolean;
+}
+
+export interface SpellCastTrigger {
+  logText: string;
+  extraPlayerDamage?: number;
+  buffSelfCounter?: number;
+  spawnToken?: {
+    name: string;
+    typeLine: string;
+    power: number;
+    toughness: number;
+    keywords: Keyword[];
+    rulesText?: string;
+  };
 }
 
 export interface EncounterCardTemplate {
@@ -72,6 +93,8 @@ export interface EncounterCardTemplate {
       rulesText?: string;
     };
   };
+  /** Optional trigger whenever the Boss casts an instant/sorcery spell */
+  onSpellCast?: SpellCastTrigger;
 }
 
 export interface DeckCard extends EncounterCardTemplate {
@@ -92,6 +115,8 @@ export interface BattlefieldPermanent {
   summoningSick: boolean;
   /** Net counters: negative for -1/-1 counters, positive for +1/+1 counters */
   counters: number;
+  /** Temporary +X/+X until end of turn (e.g. Prowess triggers) */
+  tempBonus?: number;
   justEntered?: boolean;
   lordBonus?: {
     power: number;
@@ -99,6 +124,7 @@ export interface BattlefieldPermanent {
     grantKeyword?: Keyword;
   };
   upkeepEffect?: EncounterCardTemplate['upkeepEffect'];
+  onSpellCast?: SpellCastTrigger;
 }
 
 export interface EncounterDefinition {
@@ -109,7 +135,7 @@ export interface EncounterDefinition {
   tagline: string;
   description: string;
   mechanicsSummary: string[];
-  accentColor: 'emerald' | 'amber' | 'violet';
+  accentColor: 'emerald' | 'amber' | 'violet' | 'sky';
   baseHp: number;
   hpPerPowerLevel: number;
   isHorde: boolean;

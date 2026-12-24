@@ -116,7 +116,7 @@ export function SpellPromptModal({
               <h1 id="spell-modal-title" className="text-2xl font-extrabold text-amber-100">
                 {prompt.cardName}
               </h1>
-              <div className="mt-3 p-4 rounded-xl bg-slate-950/85 border border-slate-800 text-base text-slate-100 leading-relaxed font-medium">
+              <div className="mt-3 p-4 rounded-xl bg-slate-950/85 border border-slate-800 text-base text-slate-100 leading-relaxed font-medium whitespace-pre-line">
                 {prompt.rulesText}
               </div>
             </div>

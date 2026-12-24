@@ -5,6 +5,7 @@ import {
   Crown,
   Flame,
   Heart,
+  HelpCircle,
   Layers,
   LogOut,
   Minus,
@@ -25,6 +26,7 @@ import {
   OutcomeModal,
   SpellPromptModal,
 } from './components/GameModals';
+import { HowToPlayModal } from './components/HowToPlayModal';
 import { PermanentTile } from './components/PermanentTile';
 import { SetupScreen } from './components/SetupScreen';
 import { pickRandomBlessingChoices } from './data/blessings';
@@ -123,6 +125,7 @@ export default function App(): React.ReactElement {
 
   const [customModalMode, setCustomModalMode] = useState<'boss-hp' | 'mill' | null>(null);
   const [isLogDrawerOpen, setIsLogDrawerOpen] = useState<boolean>(false);
+  const [isHowToPlayOpen, setIsHowToPlayOpen] = useState<boolean>(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [outcome, setOutcome] = useState<'victory' | 'defeat' | null>(null);
 
@@ -564,13 +567,78 @@ export default function App(): React.ReactElement {
           tapped: false,
           summoningSick: !spec.keywords.includes('Haste'),
           counters: 0,
+          tempBonus: 0,
           justEntered: true,
         });
       }
       summaries.push(`Spawned ${spec.count}× ${spec.power}/${spec.toughness} ${spec.name}`);
     }
 
+    if (effect.chainCast) {
+      summaries.push('Cantrip chains into 1 additional card');
+    }
+
     return summaries.join(' • ');
+  };
+
+  /**
+   * Fires Prowess (+1/+1 until end of turn) and onSpellCast board triggers
+   * (e.g. Cinder Pyromancer, Fiery Inscription, Stormcoil Dragon) whenever
+   * the Boss casts an instant or sorcery spell.
+   */
+  const applyOnSpellCastTriggers = (
+    workingPerms: BattlefieldPermanent[]
+  ): { extraPlayerDamage: number; triggerSummaries: string[] } => {
+    let prowessCount = 0;
+    let extraPlayerDamage = 0;
+    const triggerSummaries: string[] = [];
+
+    for (const p of [...workingPerms]) {
+      const isCreature = p.kind === 'creature' || p.kind === 'token-creature';
+      if (isCreature && p.keywords.includes('Prowess')) {
+        p.tempBonus = (p.tempBonus ?? 0) + 1;
+        prowessCount += 1;
+      }
+
+      if (p.onSpellCast) {
+        const trig = p.onSpellCast;
+        if (trig.buffSelfCounter) {
+          p.counters += trig.buffSelfCounter;
+        }
+        if (trig.extraPlayerDamage) {
+          extraPlayerDamage += trig.extraPlayerDamage;
+        }
+        if (trig.spawnToken) {
+          const sp = trig.spawnToken;
+          workingPerms.push({
+            instanceId: nextId('perm'),
+            templateId: `spawned-${sp.name.toLowerCase().replace(/\s+/g, '-')}`,
+            name: sp.name,
+            kind: 'token-creature',
+            typeLine: sp.typeLine,
+            basePower: sp.power,
+            baseToughness: sp.toughness,
+            keywords: [...sp.keywords],
+            rulesText: sp.rulesText ?? 'Spawned by spell trigger.',
+            tapped: false,
+            summoningSick: !sp.keywords.includes('Haste'),
+            counters: 0,
+            tempBonus: 0,
+            justEntered: true,
+          });
+        }
+        triggerSummaries.push(trig.logText);
+        appendLog('boss', trig.logText);
+      }
+    }
+
+    if (prowessCount > 0) {
+      triggerSummaries.unshift(
+        `Prowess buffed ${prowessCount} ${prowessCount === 1 ? 'creature' : 'creatures'} (+1/+1 this turn)`
+      );
+    }
+
+    return { extraPlayerDamage, triggerSummaries };
   };
 
   const enterCombatStep = useCallback(
@@ -616,6 +684,7 @@ export default function App(): React.ReactElement {
         appendLog('combat', 'Boss Combat: No eligible attackers. Passing turn back to you.');
         await delay(650);
         if (runSessionRef.current !== sessionToken) return;
+        setPermanents((prev) => prev.map((p) => ({ ...p, tempBonus: 0 })));
         setTurn((t) => t + 1);
         setTurnPhase(null);
         setIsBossTurnRunning(false);
@@ -653,6 +722,7 @@ export default function App(): React.ReactElement {
       ...p,
       tapped: false,
       summoningSick: false,
+      tempBonus: 0,
       justEntered: false,
     }));
     const workingHp = { value: bossHp };
@@ -813,10 +883,13 @@ export default function App(): React.ReactElement {
         appendLog('boss', `Power Level ${powerLevel} Surge: An extra 2/2 Shambling Walker joined the wave!`);
       }
     } else {
-      // Boss Rules (Architect's Scheme & Eldrazi Incursion): Play 1-2 escalating cards
-      const castCount = getBossCastCount(activeEncounter, turn, powerLevel);
+      // Boss Rules (Architect's Scheme, Eldrazi Incursion, Stormweaver's Gambit): Play 1-2 escalating cards
+      let castsRemaining = getBossCastCount(activeEncounter, turn, powerLevel);
+      let bonusChainUsed = false;
 
-      for (let c = 0; c < castCount; c++) {
+      while (castsRemaining > 0) {
+        castsRemaining -= 1;
+
         if (workingLib.length === 0 && workingGrave.length > 0) {
           // Reshuffle non-Horde Boss graveyard so control games stay lively
           workingLib = shuffleDeck(
@@ -839,16 +912,28 @@ export default function App(): React.ReactElement {
 
         if (card.kind === 'spell') {
           workingGrave.unshift(card);
-          const effectSummary = card.bossEffect
+          const { extraPlayerDamage, triggerSummaries } = applyOnSpellCastTriggers(workingPerms);
+          const selfSummary = card.bossEffect
             ? applyBossSelfEffect(card.bossEffect, workingPerms, workingHp)
-            : undefined;
+            : '';
+
+          if (card.bossEffect?.chainCast && !bonusChainUsed) {
+            bonusChainUsed = true;
+            castsRemaining += 1;
+          }
+
+          const combinedSummary = [selfSummary, ...triggerSummaries].filter(Boolean).join(' • ');
+          const extraDamageNote =
+            extraPlayerDamage > 0
+              ? `\n\n⚡ Board Spell Triggers: Also take ${extraPlayerDamage} extra damage from active enemy permanents!`
+              : '';
 
           queuedPrompts.push({
             id: nextId('prompt'),
             cardName: card.name,
             category: card.spellCategory ?? 'Boss Spell',
-            rulesText: card.rulesText,
-            bossEffectSummary: effectSummary || undefined,
+            rulesText: `${card.rulesText}${extraDamageNote}`,
+            bossEffectSummary: combinedSummary || undefined,
             artUrl: getCardArtUrl(card.id, activeEncounterId),
           });
           appendLog('spell', `${activeEncounter.name} cast ${card.name}!`);
@@ -1038,6 +1123,8 @@ export default function App(): React.ReactElement {
     const nextTurnNumber = turn + 1;
     appendLog('combat', `${parts.join(' • ')}. Your Turn ${nextTurnNumber}!`);
 
+    // Clear end-of-turn Prowess bonuses when returning to player turn
+    setPermanents((prev) => prev.map((p) => ({ ...p, tempBonus: 0 })));
     setIsCombatModalOpen(false);
     setCombatAttackers([]);
     setTurn(nextTurnNumber);
@@ -1073,17 +1160,21 @@ export default function App(): React.ReactElement {
 
   if (screen === 'setup') {
     return (
-      <SetupScreen
-        selectedEncounterId={selectedEncounterId}
-        onSelectEncounter={setSelectedEncounterId}
-        powerLevel={powerLevel}
-        onChangePowerLevel={setPowerLevel}
-        gameMode={gameMode}
-        onChangeGameMode={setGameMode}
-        startingPlayerLife={startingLifePreset}
-        onChangeStartingLife={setStartingLifePreset}
-        onStartGame={handleStartFromSetup}
-      />
+      <>
+        <SetupScreen
+          selectedEncounterId={selectedEncounterId}
+          onSelectEncounter={setSelectedEncounterId}
+          powerLevel={powerLevel}
+          onChangePowerLevel={setPowerLevel}
+          gameMode={gameMode}
+          onChangeGameMode={setGameMode}
+          startingPlayerLife={startingLifePreset}
+          onChangeStartingLife={setStartingLifePreset}
+          onStartGame={handleStartFromSetup}
+          onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
+        />
+        <HowToPlayModal isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
+      </>
     );
   }
 
@@ -1229,6 +1320,17 @@ export default function App(): React.ReactElement {
                 <Layers className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsHowToPlayOpen(true)}
+              title="How to Play guide"
+              aria-label="How to Play guide"
+              className="h-12 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 hover:text-amber-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <span className="hidden md:inline">Rules</span>
+            </button>
 
             <button
               type="button"
@@ -1603,6 +1705,8 @@ export default function App(): React.ReactElement {
         onPlayAgain={handleStartFromSetup}
         onReturnToSetup={() => setScreen('setup')}
       />
+
+      <HowToPlayModal isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
     </div>
   );
 }
