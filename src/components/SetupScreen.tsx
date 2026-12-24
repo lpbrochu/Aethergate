@@ -5,6 +5,7 @@ import {
   Cog,
   Compass,
   Crown,
+  Droplets,
   Flame,
   FolderOpen,
   Layers,
@@ -12,7 +13,9 @@ import {
   ShieldAlert,
   Skull,
   Sparkles,
+  Sun,
   Swords,
+  TreePine,
   Zap,
 } from 'lucide-react';
 import { getEncounterBannerUrl } from '../data/cardArt';
@@ -66,28 +69,69 @@ export function SetupScreen({
     if (id === 'zombie-horde') return <Skull className="w-6 h-6 text-emerald-400" aria-hidden="true" />;
     if (id === 'architect-scheme') return <Cog className="w-6 h-6 text-amber-400" aria-hidden="true" />;
     if (id === 'stormweaver-gambit') return <Zap className="w-6 h-6 text-sky-400" aria-hidden="true" />;
+    if (id === 'verdant-stampede') return <TreePine className="w-6 h-6 text-lime-400" aria-hidden="true" />;
+    if (id === 'bloodthorn-court') return <Droplets className="w-6 h-6 text-rose-400" aria-hidden="true" />;
+    if (id === 'sunspire-crusade') return <Sun className="w-6 h-6 text-yellow-300" aria-hidden="true" />;
+    if (id === 'cinderpeak-raiders') return <Flame className="w-6 h-6 text-orange-400" aria-hidden="true" />;
     return <Compass className="w-6 h-6 text-violet-400" aria-hidden="true" />;
   };
 
   const getAccentClasses = (id: EncounterId, selected: boolean) => {
-    if (id === 'zombie-horde') {
-      return selected
-        ? 'border-emerald-400/80 bg-gradient-to-b from-emerald-950/55 via-[#131922] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(16,185,129,0.35)] ring-1 ring-emerald-400/50'
-        : 'border-slate-800 bg-[#111620]/90 hover:border-emerald-500/40';
+    switch (id) {
+      case 'zombie-horde':
+        return selected
+          ? 'border-emerald-400/80 bg-gradient-to-b from-emerald-950/55 via-[#131922] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(16,185,129,0.35)] ring-1 ring-emerald-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-emerald-500/40';
+      case 'architect-scheme':
+        return selected
+          ? 'border-amber-400/80 bg-gradient-to-b from-amber-950/50 via-[#151822] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(245,158,11,0.35)] ring-1 ring-amber-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-amber-500/40';
+      case 'stormweaver-gambit':
+        return selected
+          ? 'border-sky-400/80 bg-gradient-to-b from-sky-950/55 via-[#121926] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(56,189,248,0.38)] ring-1 ring-sky-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-sky-500/40';
+      case 'verdant-stampede':
+        return selected
+          ? 'border-lime-400/80 bg-gradient-to-b from-lime-950/50 via-[#131a20] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(163,230,53,0.32)] ring-1 ring-lime-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-lime-500/40';
+      case 'bloodthorn-court':
+        return selected
+          ? 'border-rose-400/80 bg-gradient-to-b from-rose-950/55 via-[#191420] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(251,113,133,0.35)] ring-1 ring-rose-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-rose-500/40';
+      case 'sunspire-crusade':
+        return selected
+          ? 'border-yellow-300/80 bg-gradient-to-b from-yellow-950/45 via-[#181922] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(253,224,71,0.32)] ring-1 ring-yellow-300/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-yellow-400/40';
+      case 'cinderpeak-raiders':
+        return selected
+          ? 'border-orange-400/80 bg-gradient-to-b from-orange-950/55 via-[#191620] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(251,146,60,0.36)] ring-1 ring-orange-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-orange-500/40';
+      default:
+        return selected
+          ? 'border-violet-400/80 bg-gradient-to-b from-violet-950/55 via-[#151624] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(167,139,250,0.38)] ring-1 ring-violet-400/50'
+          : 'border-slate-800 bg-[#111620]/90 hover:border-violet-500/40';
     }
-    if (id === 'architect-scheme') {
-      return selected
-        ? 'border-amber-400/80 bg-gradient-to-b from-amber-950/50 via-[#151822] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(245,158,11,0.35)] ring-1 ring-amber-400/50'
-        : 'border-slate-800 bg-[#111620]/90 hover:border-amber-500/40';
+  };
+
+  const getArchetypeBadgeClasses = (id: EncounterId) => {
+    switch (id) {
+      case 'zombie-horde':
+        return 'text-emerald-200 border-emerald-500/40 bg-emerald-950/80';
+      case 'architect-scheme':
+        return 'text-amber-200 border-amber-500/40 bg-amber-950/80';
+      case 'stormweaver-gambit':
+        return 'text-sky-200 border-sky-500/40 bg-sky-950/80';
+      case 'verdant-stampede':
+        return 'text-lime-200 border-lime-500/40 bg-lime-950/80';
+      case 'bloodthorn-court':
+        return 'text-rose-200 border-rose-500/40 bg-rose-950/80';
+      case 'sunspire-crusade':
+        return 'text-yellow-100 border-yellow-400/40 bg-yellow-950/80';
+      case 'cinderpeak-raiders':
+        return 'text-orange-200 border-orange-500/40 bg-orange-950/80';
+      default:
+        return 'text-violet-200 border-violet-500/40 bg-violet-950/80';
     }
-    if (id === 'stormweaver-gambit') {
-      return selected
-        ? 'border-sky-400/80 bg-gradient-to-b from-sky-950/55 via-[#121926] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(56,189,248,0.38)] ring-1 ring-sky-400/50'
-        : 'border-slate-800 bg-[#111620]/90 hover:border-sky-500/40';
-    }
-    return selected
-      ? 'border-violet-400/80 bg-gradient-to-b from-violet-950/55 via-[#151624] to-[#0f131b] shadow-[0_0_28px_-6px_rgba(167,139,250,0.38)] ring-1 ring-violet-400/50'
-      : 'border-slate-800 bg-[#111620]/90 hover:border-violet-500/40';
   };
 
   return (
@@ -193,7 +237,7 @@ export function SetupScreen({
               </span>
               {gameMode === 'gauntlet' ? 'Select Opening Gauntlet Encounter' : 'Select Your Encounter'}
             </h2>
-            <span className="text-xs text-slate-400">4 Pre-Built Boss Decks • 18 Distinct Cards Each</span>
+            <span className="text-xs text-slate-400">8 Pre-Built Archetypes • 18 Distinct Cards Each</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -228,15 +272,9 @@ export function SetupScreen({
                         {getEncounterIcon(enc.id)}
                       </div>
                       <span
-                        className={`absolute top-3 right-3 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border backdrop-blur-sm ${
-                          enc.id === 'zombie-horde'
-                            ? 'text-emerald-200 border-emerald-500/40 bg-emerald-950/80'
-                            : enc.id === 'architect-scheme'
-                            ? 'text-amber-200 border-amber-500/40 bg-amber-950/80'
-                            : enc.id === 'stormweaver-gambit'
-                            ? 'text-sky-200 border-sky-500/40 bg-sky-950/80'
-                            : 'text-violet-200 border-violet-500/40 bg-violet-950/80'
-                        }`}
+                        className={`absolute top-3 right-3 text-xs font-semibold uppercase tracking-wider px-2.5 py-1 rounded-md border backdrop-blur-sm ${getArchetypeBadgeClasses(
+                          enc.id
+                        )}`}
                       >
                         {enc.archetype}
                       </span>

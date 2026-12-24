@@ -651,7 +651,15 @@ export default function App(): React.ReactElement {
       const tmpl = activeEncounter.cards.find((c) => c.id === target.templateId);
       if (tmpl) setGraveyard((prev) => [tmpl, ...prev]);
     }
-    appendLog('player', `Destroyed ${target.name}.`);
+    appendLog(
+      'player',
+      target.leavesReminder
+        ? `Destroyed ${target.name}. (${target.leavesReminder})`
+        : `Destroyed ${target.name}.`
+    );
+    if (target.leavesReminder) {
+      announceYourTurn(turn, target.leavesReminder);
+    }
   };
 
   const handleExilePermanent = (id: string) => {
@@ -664,7 +672,15 @@ export default function App(): React.ReactElement {
       const tmpl = activeEncounter.cards.find((c) => c.id === target.templateId);
       if (tmpl) setExile((prev) => [tmpl, ...prev]);
     }
-    appendLog('player', `Exiled ${target.name}.`);
+    appendLog(
+      'player',
+      target.leavesReminder
+        ? `Exiled ${target.name}. (${target.leavesReminder})`
+        : `Exiled ${target.name}.`
+    );
+    if (target.leavesReminder) {
+      announceYourTurn(turn, target.leavesReminder);
+    }
   };
 
   const handleMovePermanentToLibrary = (id: string, position: 'top' | 'bottom') => {
@@ -683,8 +699,13 @@ export default function App(): React.ReactElement {
       }
       appendLog(
         'player',
-        `Put ${target.name} on the ${position} of the Boss's library.`
+        target.leavesReminder
+          ? `Put ${target.name} on the ${position} of the Boss's library. (${target.leavesReminder})`
+          : `Put ${target.name} on the ${position} of the Boss's library.`
       );
+      if (target.leavesReminder) {
+        announceYourTurn(turn, target.leavesReminder);
+      }
     }
   };
 
@@ -705,7 +726,15 @@ export default function App(): React.ReactElement {
       if (tmpl) {
         setLibrary((prev) => [{ ...tmpl, instanceId: nextId('card') }, ...prev]);
       }
-      appendLog('player', `Bounced ${target.name} back to top of Boss Library.`);
+      appendLog(
+        'player',
+        target.leavesReminder
+          ? `Bounced ${target.name} back to top of Boss Library. (${target.leavesReminder})`
+          : `Bounced ${target.name} back to top of Boss Library.`
+      );
+      if (target.leavesReminder) {
+        announceYourTurn(turn, target.leavesReminder);
+      }
     }
   };
 
@@ -791,6 +820,27 @@ export default function App(): React.ReactElement {
       }
       if (buffed > 0) {
         summaries.push(`Put +1/+1 counters on ${buffed} enemy creatures`);
+      }
+    }
+
+    if (effect.teamTempPump) {
+      let pumped = 0;
+      for (const p of workingPerms) {
+        if (p.kind === 'creature' || p.kind === 'token-creature') {
+          p.tempPowerOnly = (p.tempPowerOnly ?? 0) + effect.teamTempPump.power;
+          if (effect.teamTempPump.grantKeyword) {
+            p.tempKeyword = effect.teamTempPump.grantKeyword;
+          }
+          pumped += 1;
+        }
+      }
+      if (pumped > 0) {
+        const kwText = effect.teamTempPump.grantKeyword
+          ? ` and ${effect.teamTempPump.grantKeyword}`
+          : '';
+        summaries.push(
+          `Gave ${pumped} creatures +${effect.teamTempPump.power}/+0${kwText} this turn`
+        );
       }
     }
 
@@ -944,7 +994,9 @@ export default function App(): React.ReactElement {
         appendLog('combat', `Boss Combat: No eligible attackers. Passing turn back to you (Turn ${nextTurnNumber}).`);
         await delay(550);
         if (runSessionRef.current !== sessionToken) return;
-        setPermanents((prev) => prev.map((p) => ({ ...p, tempBonus: 0 })));
+        setPermanents((prev) =>
+          prev.map((p) => ({ ...p, tempBonus: 0, tempPowerOnly: 0, tempKeyword: undefined }))
+        );
         setTurn(nextTurnNumber);
         setTurnPhase(null);
         setIsBossTurnRunning(false);
@@ -999,6 +1051,8 @@ export default function App(): React.ReactElement {
           stunCounters: remaining,
           summoningSick: false,
           tempBonus: 0,
+          tempPowerOnly: 0,
+          tempKeyword: undefined,
           justEntered: false,
         };
       }
@@ -1007,6 +1061,8 @@ export default function App(): React.ReactElement {
         tapped: false,
         summoningSick: false,
         tempBonus: 0,
+        tempPowerOnly: 0,
+        tempKeyword: undefined,
         justEntered: false,
       };
     });
@@ -1033,6 +1089,16 @@ export default function App(): React.ReactElement {
       if (up.healBoss) {
         workingHp.value += up.healBoss;
         triggerBossAnim('heal');
+      }
+      if (up.growSelfCounter) {
+        perm.counters += up.growSelfCounter;
+      }
+      if (up.buffAllCreaturesCounters) {
+        for (const c of workingPerms) {
+          if (c.kind === 'creature' || c.kind === 'token-creature') {
+            c.counters += up.buffAllCreaturesCounters;
+          }
+        }
       }
       if (up.spawnToken) {
         const sp = up.spawnToken;
@@ -1527,8 +1593,10 @@ export default function App(): React.ReactElement {
     const nextTurnNumber = turn + 1;
     appendLog('combat', `${parts.join(' • ')}. Your Turn ${nextTurnNumber}!`);
 
-    // Clear end-of-turn Prowess bonuses when returning to player turn
-    setPermanents((prev) => prev.map((p) => ({ ...p, tempBonus: 0 })));
+    // Clear end-of-turn Prowess & Overrun/Warcry bonuses when returning to player turn
+    setPermanents((prev) =>
+      prev.map((p) => ({ ...p, tempBonus: 0, tempPowerOnly: 0, tempKeyword: undefined }))
+    );
     setIsCombatModalOpen(false);
     setCombatAttackers([]);
     setTurn(nextTurnNumber);

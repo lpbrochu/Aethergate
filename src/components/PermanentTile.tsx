@@ -95,6 +95,14 @@ export function PermanentTile({
       ? 'border-amber-500/35 bg-gradient-to-b from-amber-950/25 via-[#151924] to-[#0f131c]'
       : encounterId === 'stormweaver-gambit'
       ? 'border-sky-500/40 bg-gradient-to-b from-sky-950/30 via-[#131926] to-[#0f131c]'
+      : encounterId === 'verdant-stampede'
+      ? 'border-lime-500/35 bg-gradient-to-b from-lime-950/25 via-[#131a22] to-[#0f131c]'
+      : encounterId === 'bloodthorn-court'
+      ? 'border-rose-500/40 bg-gradient-to-b from-rose-950/30 via-[#191422] to-[#0f131c]'
+      : encounterId === 'sunspire-crusade'
+      ? 'border-yellow-400/40 bg-gradient-to-b from-yellow-950/25 via-[#171924] to-[#0f131c]'
+      : encounterId === 'cinderpeak-raiders'
+      ? 'border-orange-500/40 bg-gradient-to-b from-orange-950/30 via-[#191620] to-[#0f131c]'
       : 'border-violet-500/35 bg-gradient-to-b from-violet-950/30 via-[#151726] to-[#0f131c]';
 
   const powerDelta = stats.power - permanent.basePower;
@@ -182,7 +190,8 @@ export function PermanentTile({
               permanent.counters !== 0 ||
               stunCount > 0 ||
               stats.lordPowerBonus > 0 ||
-              stats.tempBonus > 0) && (
+              stats.tempBonus > 0 ||
+              (permanent.tempPowerOnly ?? 0) > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {stats.keywords.map((kw) => (
                   <span
@@ -215,6 +224,12 @@ export function PermanentTile({
                 {stats.tempBonus > 0 && (
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-cyan-400/50 bg-cyan-950/80 text-cyan-200">
                     +{stats.tempBonus}/+{stats.tempBonus} Prowess
+                  </span>
+                )}
+
+                {(permanent.tempPowerOnly ?? 0) > 0 && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-orange-400/50 bg-orange-950/80 text-orange-200">
+                    +{permanent.tempPowerOnly}/+0 Pump
                   </span>
                 )}
 

@@ -75,8 +75,11 @@ export function shuffleDeck<T>(items: T[]): T[] {
 
 export function getGauntletOrder(startingId: EncounterId): EncounterId[] {
   const allIds: EncounterId[] = ENCOUNTERS.map((e) => e.id);
-  const rest = allIds.filter((id) => id !== startingId);
-  return [startingId, ...rest.slice(0, 2)];
+  const startIdx = Math.max(0, allIds.indexOf(startingId));
+  // Pick 2 distinct subsequent encounters spread across the roster for variety
+  const second = allIds[(startIdx + 2) % allIds.length];
+  const third = allIds[(startIdx + 5) % allIds.length];
+  return [startingId, second, third];
 }
 
 /**
@@ -228,7 +231,9 @@ export function createPermanentFromCard(card: EncounterCardTemplate): Battlefiel
     counters: 0,
     stunCounters: 0,
     tempBonus: 0,
+    tempPowerOnly: 0,
     justEntered: true,
+    leavesReminder: card.leavesReminder,
     lordBonus: card.lordBonus,
     upkeepEffect: card.upkeepEffect,
     onSpellCast: card.onSpellCast,
@@ -259,6 +264,10 @@ export function computeEffectiveStats(
     }
   }
 
+  if (permanent.tempKeyword) {
+    keywordSet.add(permanent.tempKeyword);
+  }
+
   // Limited / Draft difficulty scaling: PL 1 softens base stats by -1/-1 (min 1/1), PL 2 by -1/-0 (min 1 power)
   const scaledBasePower =
     powerLevel <= 2 ? Math.max(1, permanent.basePower - 1) : permanent.basePower;
@@ -266,7 +275,8 @@ export function computeEffectiveStats(
     powerLevel === 1 ? Math.max(1, permanent.baseToughness - 1) : permanent.baseToughness;
 
   const temp = permanent.tempBonus ?? 0;
-  const power = Math.max(0, scaledBasePower + permanent.counters + lordPower + temp);
+  const tempPow = permanent.tempPowerOnly ?? 0;
+  const power = Math.max(0, scaledBasePower + permanent.counters + lordPower + temp + tempPow);
   const toughness = scaledBaseToughness + permanent.counters + lordToughness + temp;
 
   return {

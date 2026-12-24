@@ -166,35 +166,59 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps): React.
               </div>
             </section>
 
-            {/* The 4 Encounters */}
+            {/* The 8 Encounters */}
             <section className="space-y-2.5">
               <h2 className="text-base font-bold text-amber-100 flex items-center gap-2">
                 <Layers className="w-4 h-4 text-amber-400" aria-hidden="true" />
-                The 4 Pre-Built Encounters
+                The 8 Pre-Built Archetypes
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                 <div className="p-3 rounded-lg bg-emerald-950/20 border border-emerald-500/30">
                   <div className="font-bold text-emerald-300">The Relentless Zombie Horde (Horde)</div>
                   <p className="text-slate-300 mt-1">
-                    Flips hasty undead tokens until a non-token spell or Zombie Lord stops the wave. Defeat it by dropping HP to 0 <em>or</em> clearing its entire library & board.
+                    Flips hasty undead tokens until a non-token spell or Zombie Lord stops the wave. Defeat by dropping HP to 0 or clearing library & board.
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-amber-950/20 border border-amber-500/30">
                   <div className="font-bold text-amber-300">The Architect’s Scheme (Archenemy)</div>
                   <p className="text-slate-300 mt-1">
-                    High-HP artificer with tax artifacts, life-gain engines, darksteel constructs, and disruptive Archenemy Schemes. Bring artifact removal!
+                    Artificer with tax artifacts, upkeep cores, darksteel constructs, and disruptive global Schemes.
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-violet-950/20 border border-violet-500/30">
                   <div className="font-bold text-violet-300">The Eldrazi Incursion (Ramp Boss)</div>
                   <p className="text-slate-300 mt-1">
-                    Slow opening of 1/1 Scions and Hedron ramp artifacts that accelerate Rift Tiers into colossal Annihilator Titans. Destroy hedrons early to stall Titans.
+                    1/1 Scions and Hedron conduits accelerate Rift Tiers into colossal Annihilator Titans.
                   </p>
                 </div>
                 <div className="p-3 rounded-lg bg-sky-950/25 border border-sky-500/35">
                   <div className="font-bold text-sky-300">The Stormweaver’s Gambit (1v1 Spellslinger)</div>
                   <p className="text-slate-300 mt-1">
-                    Closest to a 1-on-1 duel: ~20 starting life, packed with Lightning Bolts, bounce tempo, cantrips, Pyromancers, and Prowess threats that buff +1/+1 per spell cast.
+                    Blue-red instants, sorceries, burn, bounce tempo, and Prowess creatures that grow +1/+1 per spell cast.
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-lime-950/20 border border-lime-500/30">
+                  <div className="font-bold text-lime-300">The Verdant Stampede (Green Stompy)</div>
+                  <p className="text-slate-300 mt-1">
+                    Primal beasts, upkeep-growing +1/+1 Hydras, fight spells, and trampling Overrun finishers.
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-rose-950/20 border border-rose-500/30">
+                  <div className="font-bold text-rose-300">The Bloodthorn Court (Vampire Aristocrats)</div>
+                  <p className="text-slate-300 mt-1">
+                    Lifelinking Nighthawks, Vampire Lords, sacrifice edicts, and lifedrain sorceries.
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-yellow-950/20 border border-yellow-400/30">
+                  <div className="font-bold text-yellow-200">The Sunspire Crusade (White Angels & Prisons)</div>
+                  <p className="text-slate-300 mt-1">
+                    Vigilant Knights that attack and stay untapped to block, soaring Angels, and Banishing Prison rings you destroy to free your cards.
+                  </p>
+                </div>
+                <div className="p-3 rounded-lg bg-orange-950/20 border border-orange-500/30">
+                  <div className="font-bold text-orange-300">The Cinderpeak Raiders (1v1 Goblin Aggro)</div>
+                  <p className="text-slate-300 mt-1">
+                    Fast, low-HP glass-cannon Goblin swarms with Haste, Krenko token bursts, Warcries, and Goblin Grenades.
                   </p>
                 </div>
               </div>

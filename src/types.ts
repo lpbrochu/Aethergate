@@ -2,7 +2,11 @@ export type EncounterId =
   | 'zombie-horde'
   | 'architect-scheme'
   | 'eldrazi-incursion'
-  | 'stormweaver-gambit';
+  | 'stormweaver-gambit'
+  | 'verdant-stampede'
+  | 'bloodthorn-court'
+  | 'sunspire-crusade'
+  | 'cinderpeak-raiders';
 
 export type GameMode = 'single' | 'gauntlet';
 
@@ -34,6 +38,11 @@ export interface BossSelfEffect {
     count: number;
   };
   buffAllCreaturesCounters?: number; // +1/+1 counters
+  /** Temporary until-end-of-turn team pump (e.g. Overrun / Goblin Warcry) */
+  teamTempPump?: {
+    power: number;
+    grantKeyword?: Keyword;
+  };
   untapAll?: boolean;
   /** Cantrip effect: immediately casts 1 additional card during the Boss turn */
   chainCast?: boolean;
@@ -73,6 +82,8 @@ export interface EncounterCardTemplate {
   rulesText: string;
   /** Optional modal prompt when a permanent enters the battlefield */
   etbPrompt?: string;
+  /** Optional reminder logged when this permanent leaves the battlefield (e.g. Banishing Light) */
+  leavesReminder?: string;
   /** Optional ramp acceleration for Eldrazi Rift Tier unlocking */
   riftAcceleration?: number;
   /** Atmospheric flavor or category badge for spell prompts */
@@ -83,6 +94,8 @@ export interface EncounterCardTemplate {
   upkeepEffect?: {
     logText: string;
     healBoss?: number;
+    growSelfCounter?: number;
+    buffAllCreaturesCounters?: number;
     playerPrompt?: string;
     spawnToken?: {
       name: string;
@@ -119,7 +132,12 @@ export interface BattlefieldPermanent {
   stunCounters?: number;
   /** Temporary +X/+X until end of turn (e.g. Prowess triggers) */
   tempBonus?: number;
+  /** Temporary power-only pump until end of turn (e.g. Overrun / Warcry) */
+  tempPowerOnly?: number;
+  /** Temporary keyword granted until end of turn (e.g. Trample from Overrun) */
+  tempKeyword?: Keyword;
   justEntered?: boolean;
+  leavesReminder?: string;
   lordBonus?: {
     power: number;
     toughness: number;
@@ -137,7 +155,7 @@ export interface EncounterDefinition {
   tagline: string;
   description: string;
   mechanicsSummary: string[];
-  accentColor: 'emerald' | 'amber' | 'violet' | 'sky';
+  accentColor: 'emerald' | 'amber' | 'violet' | 'sky' | 'lime' | 'rose' | 'yellow' | 'orange';
   baseHp: number;
   hpPerPowerLevel: number;
   isHorde: boolean;
