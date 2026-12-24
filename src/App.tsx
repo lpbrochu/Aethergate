@@ -133,6 +133,9 @@ export default function App(): React.ReactElement {
   const [isAwaitingCombat, setIsAwaitingCombat] = useState<boolean>(false);
   const [turnPhase, setTurnPhase] = useState<TurnPhaseBanner>(null);
   const [isAttackLunging, setIsAttackLunging] = useState<boolean>(false);
+  const [yourTurnNotice, setYourTurnNotice] = useState<{ turn: number; detail: string } | null>(
+    null
+  );
 
   const [spellQueue, setSpellQueue] = useState<PendingSpellPrompt[]>([]);
   const [combatAttackers, setCombatAttackers] = useState<CombatAttackerState[]>([]);
@@ -153,8 +156,20 @@ export default function App(): React.ReactElement {
 
   // Session ref to cancel async turn steps on reset/retreat
   const runSessionRef = useRef<number>(0);
+  const yourTurnTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const permanentsRef = useRef<BattlefieldPermanent[]>([]);
   permanentsRef.current = permanents;
+
+  const announceYourTurn = useCallback((nextTurn: number, detail: string) => {
+    if (yourTurnTimerRef.current) {
+      clearTimeout(yourTurnTimerRef.current);
+    }
+    setYourTurnNotice({ turn: nextTurn, detail });
+    yourTurnTimerRef.current = setTimeout(() => {
+      setYourTurnNotice(null);
+      yourTurnTimerRef.current = null;
+    }, 4500);
+  }, []);
 
   const appendLog = useCallback(
     (category: LogEntry['category'], text: string, turnOverride?: number) => {
@@ -244,6 +259,10 @@ export default function App(): React.ReactElement {
       setIsBossTurnRunning(false);
       setIsAwaitingCombat(false);
       setTurnPhase(null);
+      setYourTurnNotice({
+        turn: 1,
+        detail: 'Draw your opening hand on your playmat — you take Turn 1 first!',
+      });
       setSpellQueue([]);
       setCombatAttackers([]);
       setIsCombatModalOpen(false);
@@ -921,13 +940,18 @@ export default function App(): React.ReactElement {
       setPermanents(updatedPerms);
 
       if (attackers.length === 0) {
-        appendLog('combat', 'Boss Combat: No eligible attackers. Passing turn back to you.');
-        await delay(650);
+        const nextTurnNumber = turn + 1;
+        appendLog('combat', `Boss Combat: No eligible attackers. Passing turn back to you (Turn ${nextTurnNumber}).`);
+        await delay(550);
         if (runSessionRef.current !== sessionToken) return;
         setPermanents((prev) => prev.map((p) => ({ ...p, tempBonus: 0 })));
-        setTurn((t) => t + 1);
+        setTurn(nextTurnNumber);
         setTurnPhase(null);
         setIsBossTurnRunning(false);
+        announceYourTurn(
+          nextTurnNumber,
+          'Boss had no attackers and passed. Untap, draw, and take your turn!'
+        );
         return;
       }
 
@@ -944,7 +968,7 @@ export default function App(): React.ReactElement {
       setCombatAttackers(attackers);
       setIsCombatModalOpen(true);
     },
-    [appendLog, powerLevel, activeEncounterId]
+    [appendLog, powerLevel, activeEncounterId, turn, announceYourTurn]
   );
 
   const handleRunBossTurn = async () => {
@@ -954,6 +978,7 @@ export default function App(): React.ReactElement {
     const sessionToken = runSessionRef.current + 1;
     runSessionRef.current = sessionToken;
 
+    setYourTurnNotice(null);
     setIsBossTurnRunning(true);
     setIsAwaitingCombat(false);
     setTurnPhase('Untap & Upkeep');
@@ -1509,6 +1534,10 @@ export default function App(): React.ReactElement {
     setTurn(nextTurnNumber);
     setTurnPhase(null);
     setIsBossTurnRunning(false);
+    announceYourTurn(
+      nextTurnNumber,
+      'Boss turn complete! Untap your physical permanents, draw, and respond.'
+    );
   };
 
   /* ============================================================================
@@ -1802,8 +1831,8 @@ export default function App(): React.ReactElement {
             )}
           </div>
 
-          {/* Live Automated Boss Turn Phase Indicator */}
-          {turnPhase && (
+          {/* Live Turn Ownership / Boss Turn Phase Indicator */}
+          {turnPhase ? (
             <div
               role="status"
               aria-live="polite"
@@ -1815,6 +1844,15 @@ export default function App(): React.ReactElement {
             >
               <Flame className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
               Boss Turn: {turnPhase}
+            </div>
+          ) : (
+            <div
+              role="status"
+              aria-live="polite"
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-400/55 text-emerald-200 text-xs font-extrabold uppercase tracking-widest shadow-[0_0_16px_rgba(16,185,129,0.2)]"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
+              Your Turn • Turn {turn}
             </div>
           )}
 
@@ -1841,6 +1879,32 @@ export default function App(): React.ReactElement {
             </button>
           </div>
         </div>
+
+        {/* Brief "Your Turn!" Handoff Banner when AI Turn Finishes */}
+        {yourTurnNotice && !turnPhase && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="p-3.5 sm:px-5 rounded-xl border border-emerald-400/60 bg-gradient-to-r from-emerald-950/60 via-[#122026] to-amber-950/35 flex items-center justify-between gap-3 shadow-[0_0_26px_rgba(16,185,129,0.22)] animate-card-flip"
+          >
+            <div className="flex items-center gap-3">
+              <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping shrink-0" aria-hidden="true" />
+              <div>
+                <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-emerald-200">
+                  AI Turn Over — Your Turn (Turn {yourTurnNotice.turn})
+                </div>
+                <p className="text-xs text-slate-200/90 mt-0.5">{yourTurnNotice.detail}</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setYourTurnNotice(null)}
+              className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-100 font-bold text-xs shrink-0 cursor-pointer"
+            >
+              Got it
+            </button>
+          </div>
+        )}
 
         {/* Pre-Combat Priority Banner (allows reading newly played cards & instant-speed responses) */}
         {isAwaitingCombat && (
