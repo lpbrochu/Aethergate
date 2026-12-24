@@ -427,6 +427,43 @@ export default function App(): React.ReactElement {
     }
   };
 
+  const handleAddStunCounter = (id: string, delta: number) => {
+    const target = permanents.find((p) => p.instanceId === id);
+    if (!target) return;
+    pushUndoSnapshot();
+
+    const currentStun = target.stunCounters ?? 0;
+    const nextStun = Math.max(0, currentStun + delta);
+
+    setPermanents((prev) =>
+      prev.map((p) =>
+        p.instanceId === id
+          ? {
+              ...p,
+              stunCounters: nextStun,
+              // Adding a stun counter also taps the permanent if it wasn't already tapped
+              tapped: delta > 0 ? true : p.tapped,
+              justEntered: false,
+            }
+          : p
+      )
+    );
+
+    if (delta > 0) {
+      appendLog(
+        'player',
+        `Put a Stun counter on ${target.name} (now ${nextStun} Stun${
+          target.tapped ? '' : ', tapped'
+        }).`
+      );
+    } else {
+      appendLog(
+        'player',
+        `Removed a Stun counter from ${target.name} (${nextStun} remaining).`
+      );
+    }
+  };
+
   const handleDestroyPermanent = (id: string) => {
     const target = permanents.find((p) => p.instanceId === id);
     if (!target) return;
@@ -528,9 +565,13 @@ export default function App(): React.ReactElement {
 
     if (effect.untapAll) {
       for (const p of workingPerms) {
-        p.tapped = false;
+        if (p.tapped && (p.stunCounters ?? 0) > 0) {
+          p.stunCounters = (p.stunCounters ?? 0) - 1;
+        } else {
+          p.tapped = false;
+        }
       }
-      summaries.push('Untapped all enemy permanents');
+      summaries.push('Untapped enemy permanents (stun counters prevented untapping)');
     }
 
     if (effect.healBoss) {
@@ -718,13 +759,32 @@ export default function App(): React.ReactElement {
     setTurnPhase('Untap & Upkeep');
 
     // Working mutable copies for deterministic sequential animation
-    const workingPerms: BattlefieldPermanent[] = permanents.map((p) => ({
-      ...p,
-      tapped: false,
-      summoningSick: false,
-      tempBonus: 0,
-      justEntered: false,
-    }));
+    // Apply MTG Stun Counter rule: if a tapped permanent has a stun counter, remove 1 instead of untapping
+    const stunLogMessages: string[] = [];
+    const workingPerms: BattlefieldPermanent[] = permanents.map((p) => {
+      const currentStun = p.stunCounters ?? 0;
+      if (p.tapped && currentStun > 0) {
+        const remaining = currentStun - 1;
+        stunLogMessages.push(
+          `${p.name} stayed tapped (removed 1 Stun counter; ${remaining} remaining).`
+        );
+        return {
+          ...p,
+          tapped: true,
+          stunCounters: remaining,
+          summoningSick: false,
+          tempBonus: 0,
+          justEntered: false,
+        };
+      }
+      return {
+        ...p,
+        tapped: false,
+        summoningSick: false,
+        tempBonus: 0,
+        justEntered: false,
+      };
+    });
     const workingHp = { value: bossHp };
     let workingLib = [...library];
     const workingGrave = [...graveyard];
@@ -734,6 +794,9 @@ export default function App(): React.ReactElement {
     // 1. Untap & Upkeep
     setPermanents([...workingPerms]);
     appendLog('boss', `--- Boss Turn ${turn} Begins: Untap & Upkeep ---`);
+    for (const msg of stunLogMessages) {
+      appendLog('boss', msg);
+    }
 
     await delay(360);
     if (runSessionRef.current !== sessionToken) return;
@@ -1443,6 +1506,7 @@ export default function App(): React.ReactElement {
                       disabled={isBossTurnRunning}
                       onToggleTap={handleToggleTap}
                       onAddCounter={handleAddCounter}
+                      onAddStunCounter={handleAddStunCounter}
                       onDestroy={handleDestroyPermanent}
                       onExile={handleExilePermanent}
                       onBounce={handleBouncePermanent}
@@ -1470,6 +1534,7 @@ export default function App(): React.ReactElement {
                       disabled={isBossTurnRunning}
                       onToggleTap={handleToggleTap}
                       onAddCounter={handleAddCounter}
+                      onAddStunCounter={handleAddStunCounter}
                       onDestroy={handleDestroyPermanent}
                       onExile={handleExilePermanent}
                       onBounce={handleBouncePermanent}

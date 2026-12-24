@@ -115,6 +115,8 @@ export interface BattlefieldPermanent {
   summoningSick: boolean;
   /** Net counters: negative for -1/-1 counters, positive for +1/+1 counters */
   counters: number;
+  /** MTG stun counters: prevents untapping during Boss untap step (removes 1 instead) */
+  stunCounters?: number;
   /** Temporary +X/+X until end of turn (e.g. Prowess triggers) */
   tempBonus?: number;
   justEntered?: boolean;

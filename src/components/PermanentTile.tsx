@@ -7,6 +7,7 @@ import {
   RotateCw,
   Shield,
   Skull,
+  Snowflake,
   Sparkles,
 } from 'lucide-react';
 import { getCardArtUrl } from '../data/cardArt';
@@ -20,6 +21,7 @@ interface PermanentTileProps {
   disabled?: boolean;
   onToggleTap: (id: string) => void;
   onAddCounter: (id: string, delta: number) => void;
+  onAddStunCounter: (id: string, delta: number) => void;
   onDestroy: (id: string) => void;
   onExile: (id: string) => void;
   onBounce: (id: string) => void;
@@ -60,6 +62,7 @@ export function PermanentTile({
   disabled = false,
   onToggleTap,
   onAddCounter,
+  onAddStunCounter,
   onDestroy,
   onExile,
   onBounce,
@@ -70,6 +73,7 @@ export function PermanentTile({
   const isCreature = permanent.kind === 'creature' || permanent.kind === 'token-creature';
   const stats = computeEffectiveStats(permanent, allPermanents);
   const artUrl = getCardArtUrl(permanent.templateId, encounterId);
+  const stunCount = permanent.stunCounters ?? 0;
 
   const closePopoverAndRun = (fn: () => void) => {
     try {
@@ -169,6 +173,7 @@ export function PermanentTile({
             {/* Keyword & Counter Pills */}
             {(stats.keywords.length > 0 ||
               permanent.counters !== 0 ||
+              stunCount > 0 ||
               stats.lordPowerBonus > 0 ||
               stats.tempBonus > 0) && (
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -180,6 +185,13 @@ export function PermanentTile({
                     {kw}
                   </span>
                 ))}
+
+                {stunCount > 0 && (
+                  <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-sky-400/60 bg-sky-950/90 text-sky-200 inline-flex items-center gap-1">
+                    <Snowflake className="w-3 h-3 text-sky-300" aria-hidden="true" />
+                    Stun ×{stunCount}
+                  </span>
+                )}
 
                 {permanent.counters < 0 && (
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-md border border-rose-500/50 bg-rose-950/80 text-rose-200">
@@ -292,6 +304,26 @@ export function PermanentTile({
                 +1/+1 Counter
               </button>
             </>
+          )}
+
+          <button
+            type="button"
+            onClick={() => closePopoverAndRun(() => onAddStunCounter(permanent.instanceId, 1))}
+            className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-sky-950/80 hover:bg-sky-900 border border-sky-500/40 text-xs font-bold text-sky-100 transition-colors cursor-pointer"
+          >
+            <Snowflake className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+            + Stun Counter
+          </button>
+
+          {stunCount > 0 && (
+            <button
+              type="button"
+              onClick={() => closePopoverAndRun(() => onAddStunCounter(permanent.instanceId, -1))}
+              className="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-xs font-bold text-sky-200 transition-colors cursor-pointer"
+            >
+              <MinusCircle className="w-4 h-4 text-sky-400 shrink-0" aria-hidden="true" />
+              Remove Stun
+            </button>
           )}
 
           <button

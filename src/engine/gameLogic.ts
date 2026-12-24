@@ -213,6 +213,7 @@ export function createPermanentFromCard(card: EncounterCardTemplate): Battlefiel
     tapped: false,
     summoningSick: isCreature && !hasHaste,
     counters: 0,
+    stunCounters: 0,
     tempBonus: 0,
     justEntered: true,
     lordBonus: card.lordBonus,
