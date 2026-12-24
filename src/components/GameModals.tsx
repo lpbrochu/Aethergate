@@ -18,6 +18,7 @@ import { getAnnihilatorTotal } from '../engine/gameLogic';
 import {
   CombatAttackerState,
   DigitalBlessing,
+  Keyword,
   PendingSpellPrompt,
 } from '../types';
 import { BlessingIcon } from './BlessingIcon';
@@ -839,6 +840,325 @@ export function OutcomeModal({
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               Rematch
             </button>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+/* ============================================================================
+   6. Player Combat Modal (Choose AI Blockers, Casualties & Boss Damage)
+   ============================================================================ */
+export interface PotentialBlockerState {
+  instanceId: string;
+  name: string;
+  typeLine: string;
+  artUrl?: string;
+  effectivePower: number;
+  effectiveToughness: number;
+  keywords: Keyword[];
+  blocking: boolean;
+  diesInCombat: boolean;
+}
+
+interface PlayerCombatModalProps {
+  isOpen: boolean;
+  bossName: string;
+  currentBossHp: number;
+  potentialBlockers: PotentialBlockerState[];
+  onToggleBlocking: (instanceId: string) => void;
+  onToggleBlockerDies: (instanceId: string) => void;
+  onClose: () => void;
+  onConfirmPlayerCombat: (bossDamage: number, applyBossLifelink: boolean) => void;
+}
+
+export function PlayerCombatModal({
+  isOpen,
+  bossName,
+  currentBossHp,
+  potentialBlockers,
+  onToggleBlocking,
+  onToggleBlockerDies,
+  onClose,
+  onConfirmPlayerCombat,
+}: PlayerCombatModalProps): React.ReactElement {
+  const dialogRef = useModalDialog(isOpen);
+  const [bossDamage, setBossDamage] = useState<number>(0);
+  const [applyLifelink, setApplyLifelink] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (isOpen) {
+      setBossDamage(0);
+      setApplyLifelink(true);
+    }
+  }, [isOpen]);
+
+  const blockersCount = potentialBlockers.filter((b) => b.blocking).length;
+  const dyingBlockersCount = potentialBlockers.filter((b) => b.blocking && b.diesInCombat).length;
+  const lifelinkTotal = potentialBlockers.reduce((sum, b) => {
+    if (b.blocking && b.keywords.includes('Lifelink') && b.effectivePower > 0) {
+      return sum + b.effectivePower;
+    }
+    return sum;
+  }, 0);
+
+  const projectedBossHp = Math.max(
+    0,
+    currentBossHp - bossDamage + (applyLifelink ? lifelinkTotal : 0)
+  );
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="player-combat-title"
+      className="m-auto w-[min(46rem,95dvw)] max-h-[90svh] rounded-2xl border border-amber-400/50 bg-gradient-to-b from-[#171d2c] via-[#121622] to-[#0d1018] text-slate-100 p-0 shadow-[0_25px_80px_rgba(0,0,0,0.92)]"
+      onCancel={onClose}
+      onClick={(e) => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const r = dialog.getBoundingClientRect();
+        const outside =
+          e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        if (outside) onClose();
+      }}
+    >
+      {isOpen && (
+        <div className="flex flex-col max-h-[90svh]">
+          {/* Header */}
+          <div className="px-6 py-4 border-b border-slate-800 bg-amber-950/20 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300">
+                <Swords className="w-6 h-6" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 id="player-combat-title" className="text-xl sm:text-2xl font-extrabold text-amber-100">
+                  Your Combat Step — Attack {bossName}
+                </h1>
+                <p className="text-xs text-slate-400">
+                  Choose any untapped enemy creatures that block, mark which blockers die, and enter damage dealt to the Boss.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Scrollable Body */}
+          <div className="p-5 overflow-y-auto space-y-5">
+            {/* Boss Damage Input Section */}
+            <section className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                    Unblocked / Trample Damage to Boss
+                  </div>
+                  <div className="text-xs text-slate-400 mt-0.5">
+                    Boss HP: <strong className="text-slate-200">{currentBossHp}</strong> →{' '}
+                    <strong className={projectedBossHp === 0 ? 'text-emerald-400' : 'text-rose-300'}>
+                      {projectedBossHp} HP
+                    </strong>
+                    {projectedBossHp === 0 && (
+                      <span className="ml-1.5 text-emerald-300 font-bold">(Lethal!)</span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Big Stepper */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBossDamage((d) => Math.max(0, d - 1))}
+                    aria-label="Decrease Boss damage by 1"
+                    className="w-11 h-11 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 font-extrabold text-lg text-slate-200 cursor-pointer"
+                  >
+                    −
+                  </button>
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    aria-label="Damage dealt to Boss"
+                    value={bossDamage}
+                    onChange={(e) => setBossDamage(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-20 h-11 text-center rounded-xl bg-slate-900 border border-amber-500/45 text-2xl font-extrabold tabular-nums text-rose-300 focus:outline-none focus:border-amber-400"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setBossDamage((d) => d + 1)}
+                    aria-label="Increase Boss damage by 1"
+                    className="w-11 h-11 rounded-xl bg-rose-950/85 hover:bg-rose-900 border border-rose-500/45 font-extrabold text-lg text-rose-100 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Quick Damage Presets */}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-semibold text-slate-500 mr-1">Quick Add:</span>
+                {[1, 2, 3, 4, 5, 8, 10].map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setBossDamage((d) => d + val)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-rose-950/75 border border-slate-700/80 hover:border-rose-500/45 text-xs font-bold text-slate-200 tabular-nums cursor-pointer"
+                  >
+                    +{val}
+                  </button>
+                ))}
+                {bossDamage > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setBossDamage(0)}
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-400 hover:text-slate-200 cursor-pointer ml-auto"
+                  >
+                    Reset to 0
+                  </button>
+                )}
+              </div>
+            </section>
+
+            {/* Untapped Enemy Blockers Section */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-300">
+                  Untapped Enemy Creatures Eligible to Block ({potentialBlockers.length})
+                </h2>
+                {blockersCount > 0 && (
+                  <span className="text-xs text-sky-300 font-semibold">
+                    {blockersCount} blocking • {dyingBlockersCount} marked to die
+                  </span>
+                )}
+              </div>
+
+              {potentialBlockers.length === 0 ? (
+                <div className="p-5 rounded-xl border border-dashed border-slate-800 bg-slate-900/40 text-center text-xs sm:text-sm text-slate-400">
+                  No untapped enemy creatures on the battlefield — your attackers go straight through to the Boss!
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {potentialBlockers.map((blocker) => {
+                    const isIndestructible = blocker.keywords.includes('Indestructible');
+
+                    return (
+                      <div
+                        key={blocker.instanceId}
+                        className={`p-3 rounded-xl border transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          blocker.blocking
+                            ? 'border-sky-500/50 bg-sky-950/25'
+                            : 'border-slate-800 bg-slate-900/75'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {blocker.artUrl && (
+                            <img
+                              src={blocker.artUrl}
+                              alt=""
+                              aria-hidden="true"
+                              decoding="async"
+                              className="w-14 h-11 rounded-lg object-cover border border-slate-700/80 shrink-0 hidden sm:block"
+                            />
+                          )}
+                          <div className="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950 font-extrabold text-base tabular-nums text-amber-100 shrink-0">
+                            {blocker.effectivePower}/{blocker.effectiveToughness}
+                          </div>
+                          <div>
+                            <div className="font-bold text-sm text-slate-100">{blocker.name}</div>
+                            {blocker.keywords.length > 0 ? (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {blocker.keywords.map((kw) => (
+                                  <span
+                                    key={kw}
+                                    className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-amber-200 border border-slate-700"
+                                  >
+                                    {kw}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-500">{blocker.typeLine}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => onToggleBlocking(blocker.instanceId)}
+                            aria-pressed={blocker.blocking}
+                            className={`px-3.5 py-2 rounded-lg font-bold text-xs flex items-center gap-1.5 transition-colors cursor-pointer ${
+                              blocker.blocking
+                                ? 'bg-sky-600 hover:bg-sky-500 text-white'
+                                : 'bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300'
+                            }`}
+                          >
+                            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+                            {blocker.blocking ? 'Blocking' : 'Not Blocking'}
+                          </button>
+
+                          {blocker.blocking && (
+                            <button
+                              type="button"
+                              onClick={() => onToggleBlockerDies(blocker.instanceId)}
+                              aria-pressed={blocker.diesInCombat}
+                              className={`px-3.5 py-2 rounded-lg font-bold text-xs flex items-center gap-1.5 border transition-colors cursor-pointer ${
+                                blocker.diesInCombat
+                                  ? 'bg-rose-600 hover:bg-rose-500 border-rose-400 text-white'
+                                  : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
+                              }`}
+                            >
+                              <Skull className="w-3.5 h-3.5" aria-hidden="true" />
+                              {blocker.diesInCombat
+                                ? isIndestructible
+                                  ? 'Force Destroy'
+                                  : 'Blocker Dies'
+                                : 'Survives'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-slate-800 bg-[#10141f] space-y-3">
+            {lifelinkTotal > 0 && (
+              <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-pink-950/40 border border-pink-500/35 text-pink-200 text-xs font-semibold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={applyLifelink}
+                  onChange={(e) => setApplyLifelink(e.target.checked)}
+                  className="accent-pink-500 w-4 h-4"
+                />
+                Blocking Lifelink heals Boss (+{lifelinkTotal} Boss HP)
+              </label>
+            )}
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm border border-slate-700 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                autoFocus
+                onClick={() => onConfirmPlayerCombat(bossDamage, applyLifelink)}
+                className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-extrabold text-sm sm:text-base shadow-[0_0_24px_rgba(245,158,11,0.35)] transition-all cursor-pointer"
+              >
+                Resolve My Combat
+                {bossDamage > 0 ? ` (−${bossDamage} Boss HP)` : ''}
+                {dyingBlockersCount > 0
+                  ? ` • Kill ${dyingBlockersCount}`
+                  : ''}
+              </button>
+            </div>
           </div>
         </div>
       )}

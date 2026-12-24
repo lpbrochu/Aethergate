@@ -98,7 +98,7 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps): React.
                     <strong className="text-slate-100">Play normally on your desk:</strong> Untap, draw, play a land, cast spells, and declare attacks.
                   </li>
                   <li>
-                    <strong className="text-slate-100">Deal damage or mill the Boss:</strong> Tap the big <code className="px-1.5 py-0.5 rounded bg-slate-800 text-rose-200">-1</code>, <code className="px-1.5 py-0.5 rounded bg-slate-800 text-rose-200">-5</code>, <code className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">Custom</code>, or <code className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-200">Mill 1</code> buttons in the top bar.
+                    <strong className="text-slate-100">Attack or damage the Boss:</strong> Tap <code className="px-1.5 py-0.5 rounded bg-rose-950 text-rose-200">Attack Boss</code> on your turn to pick which untapped AI creatures block and die while entering unblocked damage, or use <code className="px-1.5 py-0.5 rounded bg-slate-800 text-rose-200">-1</code> / <code className="px-1.5 py-0.5 rounded bg-slate-800 text-rose-200">-5</code> / <code className="px-1.5 py-0.5 rounded bg-slate-800 text-sky-200">Mill 1</code> directly.
                   </li>
                   <li>
                     <strong className="text-slate-100">Remove or interact with enemies:</strong> Click or tap <em>any</em> enemy card tile to instantly <strong>Destroy</strong>, <strong>Exile</strong>, <strong>Bounce</strong> (returns non-tokens to top of Boss library), <strong>Tap/Untap</strong>, place <strong>Stun</strong> counters (prevents untapping on Boss upkeep), or add <strong>-1/-1</strong> / <strong>+1/+1</strong> counters.

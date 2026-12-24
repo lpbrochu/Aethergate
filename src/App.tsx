@@ -24,6 +24,8 @@ import {
   CombatPromptModal,
   CustomNumberModal,
   OutcomeModal,
+  PlayerCombatModal,
+  PotentialBlockerState,
   SpellPromptModal,
 } from './components/GameModals';
 import { HowToPlayModal } from './components/HowToPlayModal';
@@ -123,6 +125,8 @@ export default function App(): React.ReactElement {
   const [spellQueue, setSpellQueue] = useState<PendingSpellPrompt[]>([]);
   const [combatAttackers, setCombatAttackers] = useState<CombatAttackerState[]>([]);
   const [isCombatModalOpen, setIsCombatModalOpen] = useState<boolean>(false);
+  const [playerCombatBlockers, setPlayerCombatBlockers] = useState<PotentialBlockerState[]>([]);
+  const [isPlayerCombatOpen, setIsPlayerCombatOpen] = useState<boolean>(false);
 
   const [customModalMode, setCustomModalMode] = useState<'boss-hp' | 'mill' | null>(null);
   const [isLogDrawerOpen, setIsLogDrawerOpen] = useState<boolean>(false);
@@ -226,6 +230,8 @@ export default function App(): React.ReactElement {
       setSpellQueue([]);
       setCombatAttackers([]);
       setIsCombatModalOpen(false);
+      setPlayerCombatBlockers([]);
+      setIsPlayerCombatOpen(false);
       setOutcome(null);
       setTemporalWardUsed(false);
 
@@ -1091,6 +1097,108 @@ export default function App(): React.ReactElement {
   };
 
   /* ============================================================================
+     Player Combat Step Handlers (Attacking the Boss)
+     ============================================================================ */
+  const handleOpenPlayerCombat = () => {
+    if (isBossTurnRunning || isAwaitingCombat || outcome || isBlessingModalOpen) return;
+
+    const untappedBlockers: PotentialBlockerState[] = permanents
+      .filter((p) => (p.kind === 'creature' || p.kind === 'token-creature') && !p.tapped)
+      .map((p) => {
+        const stats = computeEffectiveStats(p, permanents);
+        return {
+          instanceId: p.instanceId,
+          name: p.name,
+          typeLine: p.typeLine,
+          artUrl: getCardArtUrl(p.templateId, activeEncounterId),
+          effectivePower: stats.power,
+          effectiveToughness: stats.toughness,
+          keywords: stats.keywords,
+          blocking: false,
+          diesInCombat: false,
+        };
+      });
+
+    setPlayerCombatBlockers(untappedBlockers);
+    setIsPlayerCombatOpen(true);
+  };
+
+  const handleTogglePlayerCombatBlocking = (instanceId: string) => {
+    setPlayerCombatBlockers((prev) =>
+      prev.map((b) =>
+        b.instanceId === instanceId
+          ? { ...b, blocking: !b.blocking, diesInCombat: !b.blocking ? b.diesInCombat : false }
+          : b
+      )
+    );
+  };
+
+  const handleTogglePlayerCombatBlockerDies = (instanceId: string) => {
+    setPlayerCombatBlockers((prev) =>
+      prev.map((b) =>
+        b.instanceId === instanceId ? { ...b, diesInCombat: !b.diesInCombat } : b
+      )
+    );
+  };
+
+  const handleConfirmPlayerCombat = (bossDamage: number, applyBossLifelink: boolean) => {
+    const deadIds = new Set(
+      playerCombatBlockers.filter((b) => b.blocking && b.diesInCombat).map((b) => b.instanceId)
+    );
+    const lifelinkGain = applyBossLifelink
+      ? playerCombatBlockers.reduce(
+          (sum, b) => (b.blocking && b.keywords.includes('Lifelink') ? sum + b.effectivePower : sum),
+          0
+        )
+      : 0;
+
+    if (bossDamage > 0 || deadIds.size > 0 || lifelinkGain > 0) {
+      pushUndoSnapshot();
+    }
+
+    if (deadIds.size > 0) {
+      const deadTemplates: EncounterCardTemplate[] = [];
+      setPermanents((prev) =>
+        prev.filter((p) => {
+          if (!deadIds.has(p.instanceId)) return true;
+          if (p.kind === 'creature') {
+            const tmpl = activeEncounter.cards.find((c) => c.id === p.templateId);
+            if (tmpl) deadTemplates.push(tmpl);
+          }
+          return false;
+        })
+      );
+      if (deadTemplates.length > 0) {
+        setGraveyard((prev) => [...deadTemplates, ...prev]);
+      }
+    }
+
+    const netBossHpDelta = lifelinkGain - bossDamage;
+    if (netBossHpDelta !== 0) {
+      setBossHp((prev) => Math.max(0, prev + netBossHpDelta));
+      if (netBossHpDelta > 0) {
+        setMaxBossHp((m) => Math.max(m, bossHp + netBossHpDelta));
+        triggerBossAnim('heal');
+      } else {
+        triggerBossAnim('hit');
+      }
+    }
+
+    const parts: string[] = [];
+    if (bossDamage > 0) parts.push(`Dealt ${bossDamage} combat damage to Boss`);
+    if (deadIds.size > 0) {
+      parts.push(`killed ${deadIds.size} enemy ${deadIds.size === 1 ? 'blocker' : 'blockers'}`);
+    }
+    if (lifelinkGain > 0) parts.push(`Boss healed +${lifelinkGain} HP from Lifelink`);
+    if (parts.length > 0) {
+      appendLog('combat', `Your Combat: ${parts.join(' • ')}.`);
+    }
+
+    setIsPlayerCombatOpen(false);
+    setPlayerCombatBlockers([]);
+  };
+
+  /* ============================================================================
      Combat Resolution Handlers
      ============================================================================ */
   const handleToggleCombatBlocked = (instanceId: string) => {
@@ -1756,7 +1864,7 @@ export default function App(): React.ReactElement {
             )}
           </div>
 
-          {/* Prominent End My Turn / Proceed to Combat CTA */}
+          {/* Prominent Attack Boss & End My Turn / Proceed to Combat CTAs */}
           {isAwaitingCombat ? (
             <button
               type="button"
@@ -1769,17 +1877,29 @@ export default function App(): React.ReactElement {
                 : 'Finish Boss Turn (No Attackers)'}
             </button>
           ) : (
-            <button
-              type="button"
-              disabled={isBossTurnRunning}
-              onClick={handleRunBossTurn}
-              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.38)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              <Swords className="w-5 h-5" aria-hidden="true" />
-              {isBossTurnRunning
-                ? `Running Boss Turn (${turnPhase ?? '...'})`
-                : 'End My Turn / Run Boss Turn'}
-            </button>
+            <div className="w-full sm:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <button
+                type="button"
+                disabled={isBossTurnRunning}
+                onClick={handleOpenPlayerCombat}
+                className="px-5 py-3.5 rounded-xl bg-rose-950/85 hover:bg-rose-900 disabled:opacity-40 border border-rose-500/50 text-rose-100 font-extrabold text-sm tracking-wide active:scale-[0.99] transition-all flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Swords className="w-4 h-4 text-rose-300" aria-hidden="true" />
+                Attack Boss
+              </button>
+
+              <button
+                type="button"
+                disabled={isBossTurnRunning}
+                onClick={handleRunBossTurn}
+                className="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.38)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+              >
+                <Flame className="w-5 h-5" aria-hidden="true" />
+                {isBossTurnRunning
+                  ? `Running Boss Turn (${turnPhase ?? '...'})`
+                  : 'End My Turn / Run Boss Turn'}
+              </button>
+            </div>
           )}
         </div>
       </footer>
@@ -1815,6 +1935,17 @@ export default function App(): React.ReactElement {
         onChangeTrample={handleChangeCombatTrample}
         onBlockAll={handleBlockAllCombat}
         onConfirmCombat={handleConfirmCombat}
+      />
+
+      <PlayerCombatModal
+        isOpen={isPlayerCombatOpen}
+        bossName={activeEncounter.name}
+        currentBossHp={bossHp}
+        potentialBlockers={playerCombatBlockers}
+        onToggleBlocking={handleTogglePlayerCombatBlocking}
+        onToggleBlockerDies={handleTogglePlayerCombatBlockerDies}
+        onClose={() => setIsPlayerCombatOpen(false)}
+        onConfirmPlayerCombat={handleConfirmPlayerCombat}
       />
 
       <CustomNumberModal
