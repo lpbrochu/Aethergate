@@ -10,6 +10,7 @@ import {
   LogOut,
   Minus,
   Plus,
+  Scale,
   ScrollText,
   SlidersHorizontal,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   Trash2,
   Undo2,
 } from 'lucide-react';
+import { AiChoiceModal, AiChoiceResult } from './components/AiChoiceModal';
 import { BlessingIcon } from './components/BlessingIcon';
 import { EventLogDrawer } from './components/EventLogDrawer';
 import {
@@ -131,6 +133,7 @@ export default function App(): React.ReactElement {
   const [customModalMode, setCustomModalMode] = useState<'boss-hp' | 'mill' | null>(null);
   const [isLogDrawerOpen, setIsLogDrawerOpen] = useState<boolean>(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState<boolean>(false);
+  const [isAiChoiceOpen, setIsAiChoiceOpen] = useState<boolean>(false);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [outcome, setOutcome] = useState<'victory' | 'defeat' | null>(null);
 
@@ -497,6 +500,31 @@ export default function App(): React.ReactElement {
       if (tmpl) setExile((prev) => [tmpl, ...prev]);
     }
     appendLog('player', `Exiled ${target.name}.`);
+  };
+
+  const handleMovePermanentToLibrary = (id: string, position: 'top' | 'bottom') => {
+    const target = permanents.find((p) => p.instanceId === id);
+    if (!target) return;
+    pushUndoSnapshot();
+
+    setPermanents((prev) => prev.filter((p) => p.instanceId !== id));
+    if (target.kind === 'token-creature') {
+      appendLog('player', `${target.name} (token) left the battlefield and ceased to exist.`);
+    } else {
+      const tmpl = activeEncounter.cards.find((c) => c.id === target.templateId);
+      if (tmpl) {
+        const deckCard: DeckCard = { ...tmpl, instanceId: nextId('card') };
+        setLibrary((prev) => (position === 'top' ? [deckCard, ...prev] : [...prev, deckCard]));
+      }
+      appendLog(
+        'player',
+        `Put ${target.name} on the ${position} of the Boss's library.`
+      );
+    }
+  };
+
+  const handleLogAiChoice = (res: AiChoiceResult) => {
+    appendLog('boss', `AI Choice (${res.presetTitle}): ${res.decision} — ${res.reasoning}`);
   };
 
   const handleBouncePermanent = (id: string) => {
@@ -1530,6 +1558,17 @@ export default function App(): React.ReactElement {
 
             <button
               type="button"
+              onClick={() => setIsAiChoiceOpen(true)}
+              title="Ask AI to make a choice (e.g. Lost in Space, Rhystic Study)"
+              aria-label="AI Choice Oracle"
+              className="h-12 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 hover:text-amber-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Scale className="w-4 h-4 text-sky-400" aria-hidden="true" />
+              <span className="hidden md:inline">AI Choice</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsHowToPlayOpen(true)}
               title="How to Play guide"
               aria-label="How to Play guide"
@@ -1982,6 +2021,18 @@ export default function App(): React.ReactElement {
       />
 
       <HowToPlayModal isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
+
+      <AiChoiceModal
+        isOpen={isAiChoiceOpen}
+        bossName={activeEncounter.name}
+        bossHp={bossHp}
+        maxBossHp={maxBossHp}
+        powerLevel={powerLevel}
+        permanents={permanents}
+        onClose={() => setIsAiChoiceOpen(false)}
+        onLogChoice={handleLogAiChoice}
+        onMovePermanentToLibrary={handleMovePermanentToLibrary}
+      />
     </div>
   );
 }
