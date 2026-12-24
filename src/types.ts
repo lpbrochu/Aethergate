@@ -187,4 +187,5 @@ export type TurnPhaseBanner =
   | 'Untap & Upkeep'
   | 'Drawing & Casting'
   | 'Resolving Spells'
+  | 'Pre-Combat Priority'
   | 'Combat Step';

@@ -116,6 +116,7 @@ export default function App(): React.ReactElement {
 
   // Turn Automation & Overlays
   const [isBossTurnRunning, setIsBossTurnRunning] = useState<boolean>(false);
+  const [isAwaitingCombat, setIsAwaitingCombat] = useState<boolean>(false);
   const [turnPhase, setTurnPhase] = useState<TurnPhaseBanner>(null);
   const [isAttackLunging, setIsAttackLunging] = useState<boolean>(false);
 
@@ -220,6 +221,7 @@ export default function App(): React.ReactElement {
       setRiftBonus(0);
       setUndoStack([]);
       setIsBossTurnRunning(false);
+      setIsAwaitingCombat(false);
       setTurnPhase(null);
       setSpellQueue([]);
       setCombatAttackers([]);
@@ -272,6 +274,7 @@ export default function App(): React.ReactElement {
       // Cancel any remaining boss turn automation
       runSessionRef.current += 1;
       setIsBossTurnRunning(false);
+      setIsAwaitingCombat(false);
       setTurnPhase(null);
       setSpellQueue([]);
       setIsCombatModalOpen(false);
@@ -682,9 +685,25 @@ export default function App(): React.ReactElement {
     return { extraPlayerDamage, triggerSummaries };
   };
 
+  const pauseBeforeCombat = useCallback(
+    (sessionToken: number) => {
+      if (runSessionRef.current !== sessionToken) return;
+      setIsBossTurnRunning(false);
+      setIsAwaitingCombat(true);
+      setTurnPhase('Pre-Combat Priority');
+      appendLog(
+        'boss',
+        'Beginning of Combat — inspect newly played cards or cast instant-speed responses, then proceed to combat.'
+      );
+    },
+    [appendLog]
+  );
+
   const enterCombatStep = useCallback(
     async (currentPerms: BattlefieldPermanent[], sessionToken: number) => {
       if (runSessionRef.current !== sessionToken) return;
+      setIsAwaitingCombat(false);
+      setIsBossTurnRunning(true);
       setTurnPhase('Combat Step');
 
       const attackers: CombatAttackerState[] = [];
@@ -749,13 +768,14 @@ export default function App(): React.ReactElement {
   );
 
   const handleRunBossTurn = async () => {
-    if (isBossTurnRunning || outcome || isBlessingModalOpen) return;
+    if (isBossTurnRunning || isAwaitingCombat || outcome || isBlessingModalOpen) return;
 
     pushUndoSnapshot();
     const sessionToken = runSessionRef.current + 1;
     runSessionRef.current = sessionToken;
 
     setIsBossTurnRunning(true);
+    setIsAwaitingCombat(false);
     setTurnPhase('Untap & Upkeep');
 
     // Working mutable copies for deterministic sequential animation
@@ -1031,13 +1051,18 @@ export default function App(): React.ReactElement {
       }
     }
 
-    // 3. Resolve Non-Creature Spells / ETB Prompts, or proceed to Step 4 Combat
+    // 3. Resolve Non-Creature Spells / ETB Prompts, or pause for Pre-Combat Priority
     if (queuedPrompts.length > 0) {
       setTurnPhase('Resolving Spells');
       setSpellQueue(queuedPrompts);
     } else {
-      await enterCombatStep(workingPerms, sessionToken);
+      pauseBeforeCombat(sessionToken);
     }
+  };
+
+  const handleProceedToCombat = () => {
+    if (!isAwaitingCombat || isBossTurnRunning || outcome || isBlessingModalOpen) return;
+    void enterCombatStep(permanentsRef.current, runSessionRef.current);
   };
 
   const handleResolveCurrentSpell = () => {
@@ -1048,7 +1073,7 @@ export default function App(): React.ReactElement {
     setSpellQueue(remaining);
 
     if (remaining.length === 0) {
-      void enterCombatStep(permanentsRef.current, runSessionRef.current);
+      pauseBeforeCombat(runSessionRef.current);
     }
   };
 
@@ -1061,7 +1086,7 @@ export default function App(): React.ReactElement {
     setSpellQueue(remaining);
 
     if (remaining.length === 0) {
-      void enterCombatStep(permanentsRef.current, runSessionRef.current);
+      pauseBeforeCombat(runSessionRef.current);
     }
   };
 
@@ -1214,6 +1239,17 @@ export default function App(): React.ReactElement {
         (sum, c) => sum + computeEffectiveStats(c, permanents).power,
         0
       ),
+    [creaturesOnBoard, permanents]
+  );
+
+  const eligibleAttackersCount = useMemo(
+    () =>
+      creaturesOnBoard.filter((c) => {
+        if (c.tapped) return false;
+        const stats = computeEffectiveStats(c, permanents);
+        const canAttack = !c.summoningSick || stats.keywords.includes('Haste');
+        return canAttack && stats.power > 0;
+      }).length,
     [creaturesOnBoard, permanents]
   );
 
@@ -1443,7 +1479,11 @@ export default function App(): React.ReactElement {
             <div
               role="status"
               aria-live="polite"
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold uppercase tracking-widest animate-pulse"
+              className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest ${
+                isAwaitingCombat
+                  ? 'bg-rose-500/20 border border-rose-400/60 text-rose-200'
+                  : 'bg-amber-500/20 border border-amber-400/50 text-amber-200 animate-pulse'
+              }`}
             >
               <Flame className="w-3.5 h-3.5 text-amber-400" aria-hidden="true" />
               Boss Turn: {turnPhase}
@@ -1473,6 +1513,32 @@ export default function App(): React.ReactElement {
             </button>
           </div>
         </div>
+
+        {/* Pre-Combat Priority Banner (allows reading newly played cards & instant-speed responses) */}
+        {isAwaitingCombat && (
+          <div className="p-3.5 sm:px-5 rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-950/45 via-[#181726] to-rose-950/45 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-[0_0_24px_rgba(245,158,11,0.18)]">
+            <div className="space-y-0.5">
+              <div className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-amber-200 flex items-center gap-2">
+                <Swords className="w-4 h-4 text-rose-400" aria-hidden="true" />
+                Beginning of Combat — Inspect Board & Cast Instants
+              </div>
+              <p className="text-xs text-slate-300">
+                Review any <span className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[10px]">NEW</span> permanents below. You can tap any card to Destroy, Exile, Bounce, Tap, or Stun before attackers are declared.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleProceedToCombat}
+              className="w-full sm:w-auto shrink-0 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:from-rose-400 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm tracking-wide shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-all cursor-pointer"
+            >
+              {eligibleAttackersCount > 0
+                ? `Proceed to Boss Combat (${eligibleAttackersCount} ${
+                    eligibleAttackersCount === 1 ? 'Attacker' : 'Attackers'
+                  }) →`
+                : 'Finish Boss Turn (No Attackers) →'}
+            </button>
+          </div>
+        )}
 
         {/* Empty Battlefield State */}
         {permanents.length === 0 ? (
@@ -1690,18 +1756,31 @@ export default function App(): React.ReactElement {
             )}
           </div>
 
-          {/* Prominent End My Turn / Run Boss Turn CTA */}
-          <button
-            type="button"
-            disabled={isBossTurnRunning}
-            onClick={handleRunBossTurn}
-            className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.38)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
-          >
-            <Swords className="w-5 h-5" aria-hidden="true" />
-            {isBossTurnRunning
-              ? `Running Boss Turn (${turnPhase ?? '...'})`
-              : 'End My Turn / Run Boss Turn'}
-          </button>
+          {/* Prominent End My Turn / Proceed to Combat CTA */}
+          {isAwaitingCombat ? (
+            <button
+              type="button"
+              onClick={handleProceedToCombat}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-rose-500 via-amber-500 to-amber-400 hover:from-rose-400 hover:to-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-[0_0_26px_rgba(244,63,94,0.4)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <Swords className="w-5 h-5" aria-hidden="true" />
+              {eligibleAttackersCount > 0
+                ? `Proceed to Boss Combat (${eligibleAttackersCount})`
+                : 'Finish Boss Turn (No Attackers)'}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isBossTurnRunning}
+              onClick={handleRunBossTurn}
+              className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 hover:from-amber-400 hover:to-amber-300 disabled:from-slate-800 disabled:to-slate-800 disabled:text-slate-400 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide shadow-[0_0_25px_rgba(245,158,11,0.38)] active:scale-[0.99] transition-all flex items-center justify-center gap-2.5 cursor-pointer"
+            >
+              <Swords className="w-5 h-5" aria-hidden="true" />
+              {isBossTurnRunning
+                ? `Running Boss Turn (${turnPhase ?? '...'})`
+                : 'End My Turn / Run Boss Turn'}
+            </button>
+          )}
         </div>
       </footer>
 

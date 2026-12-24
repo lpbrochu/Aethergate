@@ -128,6 +128,9 @@ export function HowToPlayModal({ isOpen, onClose }: HowToPlayModalProps): React.
                     <strong className="text-slate-100">Spell Prompts:</strong> Non-creature spells open a prompt modal describing what happens to your board or life. Resolve it on your desk, then click <strong>OK, Resolved</strong>.
                   </li>
                   <li>
+                    <strong className="text-slate-100">Pre-Combat Priority:</strong> The turn pauses after the Boss plays cards so you can inspect <code className="px-1 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-[10px]">NEW</code> threats and cast instant-speed removal, bounce, or Stun effects before tapping <strong>Proceed to Boss Combat</strong>.
+                  </li>
+                  <li>
                     <strong className="text-slate-100">Combat Prompt:</strong> Lists every attacking creature. Toggle which ones you <strong>Blocked</strong>, mark whether blocked attackers <strong>Die in Combat</strong>, adjust Trample overflow if needed, and apply total unblocked damage to your life in one tap!
                   </li>
                 </ol>

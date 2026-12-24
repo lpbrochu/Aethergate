@@ -134,6 +134,11 @@ export function PermanentTile({
 
             {/* Corner Type / Status Badges overlaid cleanly on art */}
             <div className="absolute top-2 left-2 flex items-center gap-1.5">
+              {permanent.justEntered && (
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 shadow-sm">
+                  New
+                </span>
+              )}
               {permanent.kind === 'token-creature' && (
                 <span className="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-950/85 backdrop-blur-sm text-slate-200 border border-slate-700/90">
                   Token
