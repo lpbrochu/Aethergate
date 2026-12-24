@@ -1,10 +1,12 @@
 import React from 'react';
 import {
   BookOpen,
+  Clock,
   Cog,
   Compass,
   Crown,
   Flame,
+  FolderOpen,
   Layers,
   Play,
   ShieldAlert,
@@ -14,13 +16,14 @@ import {
   Zap,
 } from 'lucide-react';
 import { getEncounterBannerUrl } from '../data/cardArt';
-import { ENCOUNTERS } from '../data/encounters';
+import { ENCOUNTERS, getEncounterById } from '../data/encounters';
 import {
   buildEncounterDeck,
   calculateStartingBossHp,
   getGauntletOrder,
   getPowerLevelLabel,
 } from '../engine/gameLogic';
+import { formatRelativeTime, SavedGameSnapshot } from '../engine/storage';
 import { EncounterId, GameMode } from '../types';
 
 interface SetupScreenProps {
@@ -34,6 +37,10 @@ interface SetupScreenProps {
   onChangeStartingLife: (life: 20 | 40) => void;
   onStartGame: () => void;
   onOpenHowToPlay: () => void;
+  latestAutosave: SavedGameSnapshot | null;
+  hasAnySavedSlot: boolean;
+  onResumeAutosave: () => void;
+  onOpenSaveLoad: () => void;
 }
 
 export function SetupScreen({
@@ -47,6 +54,10 @@ export function SetupScreen({
   onChangeStartingLife,
   onStartGame,
   onOpenHowToPlay,
+  latestAutosave,
+  hasAnySavedSlot,
+  onResumeAutosave,
+  onOpenSaveLoad,
 }: SetupScreenProps): React.ReactElement {
   const powerMeta = getPowerLevelLabel(powerLevel);
   const gauntletIds = getGauntletOrder(selectedEncounterId);
@@ -99,6 +110,15 @@ export function SetupScreen({
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            onClick={onOpenSaveLoad}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 hover:text-amber-200 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+          >
+            <FolderOpen className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+            {hasAnySavedSlot ? 'Saved Games' : 'Import Save'}
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenHowToPlay}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-amber-200 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
           >
@@ -117,6 +137,53 @@ export function SetupScreen({
 
       {/* Main Content */}
       <main className="my-6 space-y-6">
+        {/* Auto-Save Resume Banner */}
+        {latestAutosave && (
+          <section
+            aria-label="Resume saved match"
+            className="p-4 sm:px-5 rounded-xl border border-emerald-500/45 bg-gradient-to-r from-emerald-950/40 via-[#121925] to-[#111620] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-[0_0_24px_rgba(16,185,129,0.14)]"
+          >
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300">
+                  Match in Progress
+                </span>
+                <span className="text-xs text-slate-400 inline-flex items-center gap-1">
+                  <Clock className="w-3 h-3" aria-hidden="true" />
+                  Saved {formatRelativeTime(latestAutosave.savedAt)}
+                </span>
+              </div>
+              <p className="text-sm text-slate-200">
+                <strong className="text-amber-100">
+                  {getEncounterById(latestAutosave.activeEncounterId).name}
+                </strong>{' '}
+                • Turn {latestAutosave.turn} • Boss{' '}
+                <strong className="text-rose-300">{latestAutosave.bossHp} HP</strong> vs You{' '}
+                <strong className="text-emerald-300">{latestAutosave.playerLife} HP</strong> (Power{' '}
+                {latestAutosave.powerLevel})
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={onResumeAutosave}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-slate-950" aria-hidden="true" />
+                Resume Match
+              </button>
+              <button
+                type="button"
+                onClick={onOpenSaveLoad}
+                className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs cursor-pointer"
+              >
+                All Slots
+              </button>
+            </div>
+          </section>
+        )}
+
         {/* Step 1: Select Encounter */}
         <section aria-labelledby="select-encounter-heading">
           <div className="flex items-center justify-between mb-3">

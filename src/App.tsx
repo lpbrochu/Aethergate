@@ -10,6 +10,7 @@ import {
   LogOut,
   Minus,
   Plus,
+  Save,
   Scale,
   ScrollText,
   SlidersHorizontal,
@@ -32,6 +33,7 @@ import {
 } from './components/GameModals';
 import { HowToPlayModal } from './components/HowToPlayModal';
 import { PermanentTile } from './components/PermanentTile';
+import { SaveLoadModal } from './components/SaveLoadModal';
 import { SetupScreen } from './components/SetupScreen';
 import { pickRandomBlessingChoices } from './data/blessings';
 import { getCardArtUrl } from './data/cardArt';
@@ -49,6 +51,13 @@ import {
   nextId,
   shuffleDeck,
 } from './engine/gameLogic';
+import {
+  deleteSaveSlot,
+  loadAllSaveSlots,
+  SavedGameSnapshot,
+  saveGameToSlot,
+  SaveSlotKey,
+} from './engine/storage';
 import {
   BattlefieldPermanent,
   BossSelfEffect,
@@ -134,6 +143,10 @@ export default function App(): React.ReactElement {
   const [isLogDrawerOpen, setIsLogDrawerOpen] = useState<boolean>(false);
   const [isHowToPlayOpen, setIsHowToPlayOpen] = useState<boolean>(false);
   const [isAiChoiceOpen, setIsAiChoiceOpen] = useState<boolean>(false);
+  const [isSaveLoadOpen, setIsSaveLoadOpen] = useState<boolean>(false);
+  const [saveSlots, setSaveSlots] = useState<Record<SaveSlotKey, SavedGameSnapshot | null>>(() =>
+    loadAllSaveSlots()
+  );
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [outcome, setOutcome] = useState<'victory' | 'defeat' | null>(null);
 
@@ -263,6 +276,138 @@ export default function App(): React.ReactElement {
     initializeStage(order[0], 0, []);
     setScreen('game');
   };
+
+  // Build a serializable snapshot of the active game
+  const buildCurrentSnapshot = useCallback(
+    (label?: string): SavedGameSnapshot => ({
+      version: 1,
+      savedAt: new Date().toISOString(),
+      label,
+      selectedEncounterId,
+      activeEncounterId,
+      powerLevel,
+      gameMode,
+      startingLifePreset,
+      gauntletOrder,
+      gauntletStageIdx,
+      activeBlessings,
+      temporalWardUsed,
+      turn,
+      bossHp,
+      maxBossHp,
+      playerLife,
+      library,
+      graveyard,
+      exile,
+      permanents,
+      riftBonus,
+      isAwaitingCombat,
+      turnPhase,
+      spellQueue,
+      combatAttackers,
+      isCombatModalOpen,
+      logs,
+    }),
+    [
+      selectedEncounterId,
+      activeEncounterId,
+      powerLevel,
+      gameMode,
+      startingLifePreset,
+      gauntletOrder,
+      gauntletStageIdx,
+      activeBlessings,
+      temporalWardUsed,
+      turn,
+      bossHp,
+      maxBossHp,
+      playerLife,
+      library,
+      graveyard,
+      exile,
+      permanents,
+      riftBonus,
+      isAwaitingCombat,
+      turnPhase,
+      spellQueue,
+      combatAttackers,
+      isCombatModalOpen,
+      logs,
+    ]
+  );
+
+  // Automatic localStorage Auto-Save during active matches
+  useEffect(() => {
+    if (screen !== 'game' || isBossTurnRunning || outcome || isBlessingModalOpen) return;
+    const snap = buildCurrentSnapshot();
+    saveGameToSlot('autosave', snap);
+    setSaveSlots((prev) => ({ ...prev, autosave: snap }));
+  }, [screen, isBossTurnRunning, outcome, isBlessingModalOpen, buildCurrentSnapshot]);
+
+  const restoreSnapshot = useCallback((snap: SavedGameSnapshot) => {
+    runSessionRef.current += 1;
+    setSelectedEncounterId(snap.selectedEncounterId);
+    setActiveEncounterId(snap.activeEncounterId);
+    setPowerLevel(snap.powerLevel);
+    setGameMode(snap.gameMode);
+    setStartingLifePreset(snap.startingLifePreset);
+    setGauntletOrder(snap.gauntletOrder);
+    setGauntletStageIdx(snap.gauntletStageIdx);
+    setActiveBlessings(snap.activeBlessings);
+    setTemporalWardUsed(snap.temporalWardUsed);
+    setTurn(snap.turn);
+    setBossHp(snap.bossHp);
+    setMaxBossHp(snap.maxBossHp);
+    setPlayerLife(snap.playerLife);
+    setLibrary(snap.library);
+    setGraveyard(snap.graveyard);
+    setExile(snap.exile);
+    setPermanents(snap.permanents);
+    setRiftBonus(snap.riftBonus);
+    setIsAwaitingCombat(snap.isAwaitingCombat);
+    setTurnPhase(snap.turnPhase);
+    setSpellQueue(snap.spellQueue);
+    setCombatAttackers(snap.combatAttackers);
+    setIsCombatModalOpen(snap.isCombatModalOpen);
+    setIsBossTurnRunning(false);
+    setIsPlayerCombatOpen(false);
+    setOutcome(null);
+    setIsBlessingModalOpen(false);
+    setUndoStack([]);
+    setLogs([
+      {
+        id: nextId('log'),
+        turn: snap.turn,
+        timestamp: formatNow(),
+        category: 'system',
+        text: `Restored saved match (${getEncounterById(snap.activeEncounterId).name}, Turn ${snap.turn}).`,
+      },
+      ...snap.logs.slice(0, 118),
+    ]);
+    setScreen('game');
+  }, []);
+
+  const handleSaveToSlot = (slot: Exclude<SaveSlotKey, 'autosave'>, customLabel?: string) => {
+    if (screen !== 'game') return;
+    const snap = buildCurrentSnapshot(customLabel);
+    saveGameToSlot(slot, snap);
+    setSaveSlots((prev) => ({ ...prev, [slot]: snap }));
+    appendLog('system', `Saved match to ${slot.replace('-', ' ').toUpperCase()}.`);
+  };
+
+  const handleLoadFromSlot = (slot: SaveSlotKey) => {
+    const snap = saveSlots[slot];
+    if (snap) {
+      restoreSnapshot(snap);
+    }
+  };
+
+  const handleDeleteSlot = (slot: SaveSlotKey) => {
+    deleteSaveSlot(slot);
+    setSaveSlots((prev) => ({ ...prev, [slot]: null }));
+  };
+
+  const hasAnySavedSlot = Object.values(saveSlots).some(Boolean);
 
   // Victory Detection Effect
   useEffect(() => {
@@ -1407,8 +1552,23 @@ export default function App(): React.ReactElement {
           onChangeStartingLife={setStartingLifePreset}
           onStartGame={handleStartFromSetup}
           onOpenHowToPlay={() => setIsHowToPlayOpen(true)}
+          latestAutosave={saveSlots.autosave}
+          hasAnySavedSlot={hasAnySavedSlot}
+          onResumeAutosave={() => handleLoadFromSlot('autosave')}
+          onOpenSaveLoad={() => setIsSaveLoadOpen(true)}
         />
         <HowToPlayModal isOpen={isHowToPlayOpen} onClose={() => setIsHowToPlayOpen(false)} />
+        <SaveLoadModal
+          isOpen={isSaveLoadOpen}
+          canSaveCurrent={false}
+          slots={saveSlots}
+          onClose={() => setIsSaveLoadOpen(false)}
+          onSaveSlot={handleSaveToSlot}
+          onLoadSlot={handleLoadFromSlot}
+          onDeleteSlot={handleDeleteSlot}
+          onImportSnapshot={restoreSnapshot}
+          onExportCurrent={() => saveSlots.autosave}
+        />
       </>
     );
   }
@@ -1555,6 +1715,17 @@ export default function App(): React.ReactElement {
                 <Layers className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setIsSaveLoadOpen(true)}
+              title="Save or Restore Match"
+              aria-label="Save or Restore Match"
+              className="h-12 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 hover:text-emerald-200 font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Save className="w-4 h-4 text-emerald-400" aria-hidden="true" />
+              <span className="hidden xl:inline">Save</span>
+            </button>
 
             <button
               type="button"
@@ -2032,6 +2203,18 @@ export default function App(): React.ReactElement {
         onClose={() => setIsAiChoiceOpen(false)}
         onLogChoice={handleLogAiChoice}
         onMovePermanentToLibrary={handleMovePermanentToLibrary}
+      />
+
+      <SaveLoadModal
+        isOpen={isSaveLoadOpen}
+        canSaveCurrent={!isBossTurnRunning && !outcome}
+        slots={saveSlots}
+        onClose={() => setIsSaveLoadOpen(false)}
+        onSaveSlot={handleSaveToSlot}
+        onLoadSlot={handleLoadFromSlot}
+        onDeleteSlot={handleDeleteSlot}
+        onImportSnapshot={restoreSnapshot}
+        onExportCurrent={() => buildCurrentSnapshot()}
       />
     </div>
   );
