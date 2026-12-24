@@ -336,7 +336,7 @@ export function SetupScreen({
                 Scales starting Boss HP, Tier 2/3 unlock turn speed, and multi-card surges
               </span>
               <span className="text-slate-300 font-medium">
-                Recommended: <strong className="text-amber-300">3–4</strong> Precon • <strong className="text-amber-300">6–7</strong> Tuned • <strong className="text-amber-300">8–10</strong> High-Power
+                Guide: <strong className="text-emerald-300">1–2</strong> Limited/Draft • <strong className="text-amber-300">3–4</strong> Precon • <strong className="text-orange-300">5–7</strong> Constructed • <strong className="text-rose-300">8–10</strong> High-Power
               </span>
             </div>
           </section>

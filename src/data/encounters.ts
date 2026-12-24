@@ -15,7 +15,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
       'Undead Lords dynamically buff the entire zombie swarm on board',
     ],
     accentColor: 'emerald',
-    baseHp: 18,
+    baseHp: 14,
     hpPerPowerLevel: 4,
     isHorde: true,
     cards: [
@@ -194,10 +194,10 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         typeLine: 'Artifact',
         tier: 1,
         copies: 1,
-        rulesText: 'At the start of each Boss turn, the Horde restores 2 HP.',
+        rulesText: 'At the start of each Boss turn, the Horde restores 1 HP.',
         upkeepEffect: {
-          logText: 'Unholy Ossuary restored 2 HP to the Horde.',
-          healBoss: 2,
+          logText: 'Unholy Ossuary restored 1 HP to the Horde.',
+          healBoss: 1,
         },
       },
       {
@@ -292,8 +292,8 @@ export const ENCOUNTERS: EncounterDefinition[] = [
       'Casts escalating Archenemy Schemes that disrupt your hand and board',
     ],
     accentColor: 'amber',
-    baseHp: 24,
-    hpPerPowerLevel: 5,
+    baseHp: 18,
+    hpPerPowerLevel: 4,
     isHorde: false,
     cards: [
       {
@@ -336,10 +336,10 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         typeLine: 'Artifact',
         tier: 1,
         copies: 2,
-        rulesText: 'At the start of each Boss turn, the Architect restores 2 HP.',
+        rulesText: 'At the start of each Boss turn, the Architect restores 1 HP.',
         upkeepEffect: {
-          logText: 'Aetherflux Reservoir Core restored 2 HP to the Architect.',
-          healBoss: 2,
+          logText: 'Aetherflux Reservoir Core restored 1 HP to the Architect.',
+          healBoss: 1,
         },
       },
       {
@@ -350,8 +350,8 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         spellCategory: 'Archenemy Scheme',
         tier: 1,
         copies: 2,
-        rulesText: 'Discard a card from your hand, or lose 3 life. The Architect gains 2 HP.',
-        bossEffect: { healBoss: 2 },
+        rulesText: 'Discard a card from your hand, or lose 2 life. The Architect gains 1 HP.',
+        bossEffect: { healBoss: 1 },
       },
       {
         id: 'as-lodestone-juggernaut',
@@ -553,8 +553,8 @@ export const ENCOUNTERS: EncounterDefinition[] = [
       'Combat automatically totals Annihilator sacrifice prompts before blockers',
     ],
     accentColor: 'violet',
-    baseHp: 22,
-    hpPerPowerLevel: 5,
+    baseHp: 16,
+    hpPerPowerLevel: 4,
     isHorde: false,
     cards: [
       {
@@ -568,18 +568,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         toughness: 1,
         keywords: [],
         riftAcceleration: 1,
-        rulesText: 'Arrives with a twin 1/1 Scion and accelerates the Rift by +1.',
-        bossEffect: {
-          spawnTokens: {
-            name: 'Eldrazi Scion',
-            typeLine: 'Token Creature — Eldrazi Scion',
-            power: 1,
-            toughness: 1,
-            keywords: [],
-            rulesText: 'Broodling of the Blind Eternities.',
-            count: 1,
-          },
-        },
+        rulesText: 'Broodling of the Blind Eternities that accelerates the Rift by +1.',
       },
       {
         id: 'ei-blisterpod',
@@ -601,10 +590,10 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         tier: 1,
         copies: 2,
         riftAcceleration: 1,
-        rulesText: 'Accelerates Eldrazi Rift progression (+1). Upkeep: Restores 2 Boss HP.',
+        rulesText: 'Accelerates Eldrazi Rift progression (+1). Upkeep: Restores 1 Boss HP.',
         upkeepEffect: {
-          logText: 'Hedron Archive Monolith pulsed, restoring 2 HP to the Incursion.',
-          healBoss: 2,
+          logText: 'Hedron Archive Monolith pulsed, restoring 1 HP to the Incursion.',
+          healBoss: 1,
         },
       },
       {
@@ -648,7 +637,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         spellCategory: 'Eldrazi Warping',
         tier: 1,
         copies: 2,
-        rulesText: 'Destroy a creature you control with toughness 3 or less. If you control none, you lose 3 life.',
+        rulesText: 'Deal 2 damage to a creature you control with toughness 2 or less. If none, you lose 2 life.',
       },
       {
         id: 'ei-thought-knot',
@@ -811,7 +800,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
       'Pyromancers, Inscriptions, and cantrips chain spell synergies together',
     ],
     accentColor: 'sky',
-    baseHp: 20,
+    baseHp: 14,
     hpPerPowerLevel: 3,
     isHorde: false,
     cards: [
@@ -856,7 +845,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         kind: 'spell',
         typeLine: 'Instant',
         spellCategory: 'Burn Instant',
-        tier: 1,
+        tier: 2,
         copies: 3,
         rulesText: 'Deal 3 damage to your strongest creature with toughness 3 or less. If none, deal 3 damage directly to you.',
       },
@@ -868,7 +857,7 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         spellCategory: 'Tempo Instant',
         tier: 1,
         copies: 2,
-        rulesText: 'Return the highest-mana creature you control to your hand, and you lose 1 life. (If you control no creatures, lose 2 life.)',
+        rulesText: 'Return the highest-mana creature you control to your hand. (If you control no creatures, lose 1 life.)',
       },
       {
         id: 'sw-frostbite-snap',
@@ -898,10 +887,9 @@ export const ENCOUNTERS: EncounterDefinition[] = [
         spellCategory: 'Cantrip Instant',
         tier: 1,
         copies: 2,
-        rulesText: 'The Stormweaver filters its next spell, restores 2 HP, triggers Prowess, and immediately casts 1 additional card!',
+        rulesText: 'The Stormweaver filters its deck, restores 1 HP, and triggers Prowess / Spell-Cast abilities on board.',
         bossEffect: {
-          healBoss: 2,
-          chainCast: true,
+          healBoss: 1,
         },
       },
       {

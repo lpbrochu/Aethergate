@@ -18,6 +18,7 @@ interface PermanentTileProps {
   permanent: BattlefieldPermanent;
   allPermanents: BattlefieldPermanent[];
   encounterId: EncounterId;
+  powerLevel: number;
   disabled?: boolean;
   onToggleTap: (id: string) => void;
   onAddCounter: (id: string, delta: number) => void;
@@ -59,6 +60,7 @@ export function PermanentTile({
   permanent,
   allPermanents,
   encounterId,
+  powerLevel,
   disabled = false,
   onToggleTap,
   onAddCounter,
@@ -71,7 +73,7 @@ export function PermanentTile({
   const popoverRef = useRef<HTMLDivElement>(null);
 
   const isCreature = permanent.kind === 'creature' || permanent.kind === 'token-creature';
-  const stats = computeEffectiveStats(permanent, allPermanents);
+  const stats = computeEffectiveStats(permanent, allPermanents, powerLevel);
   const artUrl = getCardArtUrl(permanent.templateId, encounterId);
   const stunCount = permanent.stunCounters ?? 0;
 

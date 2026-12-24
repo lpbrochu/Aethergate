@@ -48,6 +48,7 @@ import {
   getGauntletOrder,
   getHordeWaveLimits,
   getUnlockedTier,
+  isBossPrepTurn,
   nextId,
   shuffleDeck,
 } from './engine/gameLogic';
@@ -94,7 +95,7 @@ export default function App(): React.ReactElement {
   // Pre-game setup state
   const [screen, setScreen] = useState<'setup' | 'game'>('setup');
   const [selectedEncounterId, setSelectedEncounterId] = useState<EncounterId>('zombie-horde');
-  const [powerLevel, setPowerLevel] = useState<number>(4);
+  const [powerLevel, setPowerLevel] = useState<number>(2);
   const [gameMode, setGameMode] = useState<GameMode>('single');
   const [startingLifePreset, setStartingLifePreset] = useState<20 | 40>(20);
 
@@ -557,7 +558,7 @@ export default function App(): React.ReactElement {
 
       const target = updated.find((p) => p.instanceId === id);
       if (target && (target.kind === 'creature' || target.kind === 'token-creature')) {
-        const eff = computeEffectiveStats(target, updated);
+        const eff = computeEffectiveStats(target, updated, powerLevel);
         if (eff.toughness <= 0) {
           killedByZeroToughness = target;
           return updated.filter((p) => p.instanceId !== id);
@@ -704,7 +705,7 @@ export default function App(): React.ReactElement {
       prev.filter((p) => {
         const isCreature = p.kind === 'creature' || p.kind === 'token-creature';
         if (!isCreature) return true;
-        const eff = computeEffectiveStats(p, prev);
+        const eff = computeEffectiveStats(p, prev, powerLevel);
         if (eff.keywords.includes('Indestructible')) {
           indestructibleSurvivors.push(p);
           return true;
@@ -890,7 +891,7 @@ export default function App(): React.ReactElement {
         const isCreature = p.kind === 'creature' || p.kind === 'token-creature';
         if (!isCreature || p.tapped) return { ...p, justEntered: false };
 
-        const stats = computeEffectiveStats(p, currentPerms);
+        const stats = computeEffectiveStats(p, currentPerms, powerLevel);
         const canAttack = !p.summoningSick || stats.keywords.includes('Haste');
         if (!canAttack || stats.power <= 0) {
           return { ...p, justEntered: false };
@@ -943,7 +944,7 @@ export default function App(): React.ReactElement {
       setCombatAttackers(attackers);
       setIsCombatModalOpen(true);
     },
-    [appendLog]
+    [appendLog, powerLevel, activeEncounterId]
   );
 
   const handleRunBossTurn = async () => {
@@ -1042,12 +1043,21 @@ export default function App(): React.ReactElement {
     setMaxBossHp((m) => Math.max(m, workingHp.value));
     setPermanents([...workingPerms]);
 
-    // 2. Draw / Flip & Cast Step
+    // 2. Draw / Flip & Cast Step (skip on Limited/Casual land-drop breather turns)
     setTurnPhase('Drawing & Casting');
     await delay(320);
     if (runSessionRef.current !== sessionToken) return;
 
-    if (activeEncounter.isHorde) {
+    if (isBossPrepTurn(turn, powerLevel)) {
+      appendLog(
+        'boss',
+        turn === 1
+          ? `${activeEncounter.name} played a land and held mana (Turn 1 setup at Power Level ${powerLevel}).`
+          : `${activeEncounter.name} drew a land and passed its main phase (Power Level ${powerLevel} pacing).`
+      );
+      await delay(280);
+      if (runSessionRef.current !== sessionToken) return;
+    } else if (activeEncounter.isHorde) {
       // Horde Rules: Flip unlocked-tier tokens up to the turn's wave limit until naturally hitting a non-token card
       const currentMaxTier = getUnlockedTier(activeEncounter, turn, powerLevel, workingRift);
       const { maxTokens, allowNonTokenCapstone } = getHordeWaveLimits(turn, powerLevel);
@@ -1278,7 +1288,7 @@ export default function App(): React.ReactElement {
     const untappedBlockers: PotentialBlockerState[] = permanents
       .filter((p) => (p.kind === 'creature' || p.kind === 'token-creature') && !p.tapped)
       .map((p) => {
-        const stats = computeEffectiveStats(p, permanents);
+        const stats = computeEffectiveStats(p, permanents, powerLevel);
         return {
           instanceId: p.instanceId,
           name: p.name,
@@ -1517,21 +1527,21 @@ export default function App(): React.ReactElement {
   const totalEnemyPower = useMemo(
     () =>
       creaturesOnBoard.reduce(
-        (sum, c) => sum + computeEffectiveStats(c, permanents).power,
+        (sum, c) => sum + computeEffectiveStats(c, permanents, powerLevel).power,
         0
       ),
-    [creaturesOnBoard, permanents]
+    [creaturesOnBoard, permanents, powerLevel]
   );
 
   const eligibleAttackersCount = useMemo(
     () =>
       creaturesOnBoard.filter((c) => {
         if (c.tapped) return false;
-        const stats = computeEffectiveStats(c, permanents);
+        const stats = computeEffectiveStats(c, permanents, powerLevel);
         const canAttack = !c.summoningSick || stats.keywords.includes('Haste');
         return canAttack && stats.power > 0;
       }).length,
-    [creaturesOnBoard, permanents]
+    [creaturesOnBoard, permanents, powerLevel]
   );
 
   const unlockedTier = getUnlockedTier(activeEncounter, turn, powerLevel, riftBonus);
@@ -1887,6 +1897,7 @@ export default function App(): React.ReactElement {
                       permanent={relic}
                       allPermanents={permanents}
                       encounterId={activeEncounterId}
+                      powerLevel={powerLevel}
                       disabled={isBossTurnRunning}
                       onToggleTap={handleToggleTap}
                       onAddCounter={handleAddCounter}
@@ -1915,6 +1926,7 @@ export default function App(): React.ReactElement {
                       permanent={creature}
                       allPermanents={permanents}
                       encounterId={activeEncounterId}
+                      powerLevel={powerLevel}
                       disabled={isBossTurnRunning}
                       onToggleTap={handleToggleTap}
                       onAddCounter={handleAddCounter}
