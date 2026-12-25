@@ -236,7 +236,7 @@ export default function App(): React.ReactElement {
     ) => {
       runSessionRef.current += 1;
       const enc = getEncounterById(encId);
-      const startHp = calculateStartingBossHp(enc, powerLevel, stageIdx);
+      const startHp = calculateStartingBossHp(enc, powerLevel, stageIdx, startingLifePreset);
       const deck = buildEncounterDeck(enc, powerLevel, stageIdx);
 
       const hasSovereignGrace = blessingsForStage.some((b) => b.id === 'sovereign-grace');

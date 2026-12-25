@@ -243,7 +243,7 @@ export function SetupScreen({
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
             {ENCOUNTERS.map((enc) => {
               const selected = enc.id === selectedEncounterId;
-              const previewHp = calculateStartingBossHp(enc, powerLevel, 0);
+              const previewHp = calculateStartingBossHp(enc, powerLevel, 0, startingPlayerLife);
               const previewDeckCount = buildEncounterDeck(enc, powerLevel, 0).length;
 
               return (

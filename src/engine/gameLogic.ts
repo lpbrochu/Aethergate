@@ -18,10 +18,12 @@ export function nextId(prefix = 'id'): string {
 export function calculateStartingBossHp(
   encounter: EncounterDefinition,
   powerLevel: number,
-  stageIndex = 0
+  stageIndex = 0,
+  startingPlayerLife: 20 | 40 = 20
 ): number {
   const stageBonus = stageIndex * 4;
-  return encounter.baseHp + (powerLevel - 1) * encounter.hpPerPowerLevel + stageBonus;
+  const baseTotal = encounter.baseHp + (powerLevel - 1) * encounter.hpPerPowerLevel + stageBonus;
+  return startingPlayerLife === 40 ? baseTotal * 2 : baseTotal;
 }
 
 export function buildEncounterDeck(
